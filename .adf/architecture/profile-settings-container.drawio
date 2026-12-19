@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-19T20:40:31Z" agent="Copilot SDK" version="24.7.17">
+  <diagram id="profile-settings-c4" name="Profile Settings - C4 Container">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="person" value="Authenticated Student&#xa;[Person]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#08427B;fontColor=#FFFFFF;strokeColor=#073B6F;" vertex="1" parent="1">
+          <mxGeometry x="40" y="330" width="180" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="android" value="Eaves Android App&#xa;[Container: Expo SDK 52 / React Native]&#xa;Settings route, profile state, image selection, event filtering" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#438DD5;fontColor=#FFFFFF;strokeColor=#2E6295;" vertex="1" parent="1">
+          <mxGeometry x="300" y="280" width="260" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="os" value="Android OS&#xa;[Container: Camera / Photo Library]&#xa;Native permissions and image assets" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#438DD5;fontColor=#FFFFFF;strokeColor=#2E6295;" vertex="1" parent="1">
+          <mxGeometry x="300" y="560" width="260" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="supabase" value="Supabase&#xa;[Container: Hosted backend]&#xa;Auth, PostgreSQL, and Storage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#438DD5;fontColor=#FFFFFF;strokeColor=#2E6295;" vertex="1" parent="1">
+          <mxGeometry x="660" y="280" width="260" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="auth" value="Supabase Auth&#xa;[Container]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#85BBF0;fontColor=#000000;strokeColor=#5D9DD5;" vertex="1" parent="1">
+          <mxGeometry x="990" y="180" width="140" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="db" value="PostgreSQL + RLS&#xa;[Container]&#xa;users, event lists, preferences" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#85BBF0;fontColor=#000000;strokeColor=#5D9DD5;" vertex="1" parent="1">
+          <mxGeometry x="990" y="330" width="140" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="storage" value="Profile Storage&#xa;[Container]&#xa;profile_images bucket" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#85BBF0;fontColor=#000000;strokeColor=#5D9DD5;" vertex="1" parent="1">
+          <mxGeometry x="990" y="480" width="140" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge1" value="Uses" style="endArrow=block;html=1;strokeColor=#666666;" edge="1" parent="1" source="person" target="android">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge2" value="Selects image / requests permission&#xa;[expo-image-picker]" style="endArrow=block;html=1;strokeColor=#666666;" edge="1" parent="1" source="android" target="os">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge3" value="Auth, SQL, and Storage operations&#xa;[HTTPS / supabase-js]" style="endArrow=block;html=1;strokeColor=#666666;" edge="1" parent="1" source="android" target="supabase">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge4" value="Session identity" style="endArrow=block;html=1;strokeColor=#666666;" edge="1" parent="1" source="supabase" target="auth">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge5" value="Profile and event data" style="endArrow=block;html=1;strokeColor=#666666;" edge="1" parent="1" source="supabase" target="db">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge6" value="Profile image objects" style="endArrow=block;html=1;strokeColor=#666666;" edge="1" parent="1" source="supabase" target="storage">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
