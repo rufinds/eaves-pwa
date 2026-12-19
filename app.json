@@ -8,9 +8,11 @@
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "be.eaves.exam"
     },
     "android": {
+      "package": "be.eaves.exam",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#151515"
@@ -29,6 +31,15 @@
     "experiments": {
       "typedRoutes": true
     },
-    "icon": "./assets/icon.png"
+    "icon": "./assets/icon.png",
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "14647786-add0-4f46-85ac-2c59ab7d8a4e"
+      }
+    },
+    "owner": "rufinds"
   }
 }
