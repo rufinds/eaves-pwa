@@ -24,7 +24,6 @@ export default function HomeScreen() {
   const isLoading = useItemStore((state) => state.isLoading);
   const error = useItemStore((state) => state.error);
   const loadItems = useItemStore((state) => state.loadItems);
-  const isDatabaseOnline = useHealthStore((state) => state.isDatabaseOnline);
   const checkConnection = useHealthStore((state) => state.checkConnection);
   const feed = useFeedStore();
   const userId = user?.id;
