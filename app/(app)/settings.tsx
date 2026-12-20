@@ -1,14 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { StyledButton } from '@/components/StyledButton';
-import { Avatar, Card, EmptyState, Screen, Stack, Text } from '@/components/primitives';
+import { Avatar, Card, EmptyState, InputField, Screen, Stack, Text } from '@/components/primitives';
 import { useAuthStore } from '@/state/useAuthStore';
 import { useProfileStore } from '@/state/useProfileStore';
 
 /**
- * Displays the signed-in user's profile and student-event preference.
- * Story_001: loads through the existing auth identity and provides retryable loading feedback.
+ * Displays and edits the signed-in user's profile and student-event preference.
+ * Story_001 and Story_002: loads through auth identity and reports persisted name updates.
  */
 export default function SettingsScreen() {
   const user = useAuthStore((state) => state.user);
@@ -20,10 +20,23 @@ export default function SettingsScreen() {
   const isLoaded = useProfileStore((state) => state.isLoaded);
   const error = useProfileStore((state) => state.error);
   const loadProfile = useProfileStore((state) => state.loadProfile);
+  const isSavingNames = useProfileStore((state) => state.isSavingNames);
+  const nameSaveError = useProfileStore((state) => state.nameSaveError);
+  const nameSaveSuccess = useProfileStore((state) => state.nameSaveSuccess);
+  const saveNames = useProfileStore((state) => state.saveNames);
+  const [editedFirstName, setEditedFirstName] = useState('');
+  const [editedLastName, setEditedLastName] = useState('');
 
   useEffect(() => {
     if (user !== null && !isLoaded && !isLoading) void loadProfile(user.id);
   }, [user, isLoaded, isLoading, loadProfile]);
+
+  useEffect(() => {
+    if (isLoaded) {
+      setEditedFirstName(firstName ?? '');
+      setEditedLastName(lastName ?? '');
+    }
+  }, [firstName, isLoaded, lastName]);
 
   if (isLoading && !isLoaded) return <LoadingScreen />;
 
@@ -55,11 +68,46 @@ export default function SettingsScreen() {
   return (
     <Screen>
       <Stack gap="lg">
-        <Text size="title" weight="bold">Profile</Text>
         <Card>
           <Stack padding="lg" gap="md" align="center">
             <Avatar uri={profilePictureUrl ?? undefined} name={displayName || undefined} size="lg" />
             <Text size="xl" weight="bold">{displayName || 'Name not set'}</Text>
+          </Stack>
+        </Card>
+        <Card>
+          <Stack padding="lg" gap="md">
+            <Text size="lg" weight="bold">Edit profile</Text>
+            <InputField
+              label="First name"
+              value={editedFirstName}
+              onChangeText={setEditedFirstName}
+              placeholder="First name"
+              testID="profile-first-name"
+            />
+            <InputField
+              label="Last name"
+              value={editedLastName}
+              onChangeText={setEditedLastName}
+              placeholder="Last name"
+              testID="profile-last-name"
+              onSubmitEditing={() => {
+                if (user !== null) void saveNames(user.id, editedFirstName, editedLastName);
+              }}
+            />
+            <StyledButton
+              label="Save names"
+              onPress={() => {
+                if (user !== null) void saveNames(user.id, editedFirstName, editedLastName);
+              }}
+              isLoading={isSavingNames}
+              testID="save-profile-names"
+            />
+            {nameSaveError !== null && <Text tone="error">{nameSaveError}</Text>}
+            {nameSaveSuccess &&
+              editedFirstName === firstName &&
+              editedLastName === lastName && (
+                <Text tone="success">Names saved successfully.</Text>
+              )}
           </Stack>
         </Card>
         <Card>

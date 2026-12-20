@@ -12,7 +12,7 @@ Implemented the authenticated profile settings route, profile/profile-preference
 - Added loading and retryable error states without placeholder success data.
 - Home item and feed loading now waits until the profile store is successfully loaded.
 - Login and auth-session initialization trigger profile store loading.
-- The store tracks the successfully loaded user ID and skips duplicate requests for that user and concurrent profile loads; retry actions can force a reload.
+- The store tracks the successfully loaded user ID, skips duplicate requests for that user, and supports retrying a failed profile read.
 - Home and Settings show the loading screen only before the initial profile load succeeds, preserving already-loaded content during a forced reload.
 - Removed the duplicate raw profile image URL row; the avatar displays the image.
 - Added Story_001 JSDoc to the profile load and reset methods.
@@ -30,9 +30,36 @@ Implemented the authenticated profile settings route, profile/profile-preference
 - `app/(app)/_layout.tsx`
 - `.adf/work-items/profile-settings/story-execution-tracker.md`
 
-### Verification
+## Story_002
 
-Tests were not added and commands could not be run, as requested. Run these commands to verify:
+Implemented editable first- and last-name fields and a save action scoped to the signed-in user's `users` row. Empty or whitespace-only names are rejected in both the store and service, persisted store values change only after Supabase returns the updated row, and save failures remain visible while the entered form values are retained. The Settings screen no longer repeats the Profile heading already shown by the navigation header.
 
+Added a request sequence guard so profile reads that finish after a store reset or a different user's load are ignored.
+
+### Acceptance criteria and tests
+
+- Valid name updates are issued as one user-row UPDATE with `.eq('id', userId)` and only report success after Supabase returns that user's row.
+- Blank first or last names are rejected before any database update.
+- Failed or unconfirmed updates do not alter the persisted profile names or show success.
+- Jest/jest-expo is configured with the `@/` TypeScript alias mapped to `src/`.
+- Supabase is mocked in service tests; the tests do not access the network.
+- Service and store tests cover Story_001 loading success, invalid preference/read failures, reset/user-switch stale results, and Story_002 save success, validation, and failures.
+
+### Files
+
+- `src/services/profileService.ts`
+- `src/services/profileService.test.ts`
+- `src/state/useProfileStore.ts`
+- `src/state/useProfileStore.test.ts`
+- `app/(app)/settings.tsx`
+- `jest.config.js`
+- `package.json`
+- `.adf/work-items/profile-settings/story-execution-tracker.md`
+
+## Verification
+
+Commands could not be run because the request prohibited command execution. Run these exact commands:
+
+- `npm test -- --runInBand`
 - `npm run typecheck`
 - `npm run build:web`

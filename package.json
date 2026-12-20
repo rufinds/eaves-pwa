@@ -8,6 +8,7 @@
     "tunnel": "expo start --tunnel",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
+    "test": "jest",
     "cypress:open": "cypress open",
     "cypress:run": "cypress run",
     "typecheck": "tsc --noEmit",

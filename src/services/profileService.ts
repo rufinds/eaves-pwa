@@ -8,6 +8,10 @@ export interface ProfileData {
   showStudentEvents: boolean;
 }
 
+/**
+ * Maps an optional profile field to a usable display value.
+ * Story_001: treats missing or whitespace-only database strings as unset.
+ */
 function readNullableString(row: Record<string, unknown>, key: string): string | null {
   const value = row[key];
   return typeof value === 'string' && value.trim() !== '' ? value : null;
@@ -46,4 +50,30 @@ export async function getProfile(userId: string): Promise<ProfileData> {
     profilePictureUrl: readNullableString(profileResult.data, 'profile_picture_url'),
     showStudentEvents: preference,
   };
+}
+
+/**
+ * Updates first_name and last_name for the row identified by userId.
+ * Rejects blank names and propagates Supabase errors; resolves only when the returned row confirms that ID.
+ * Story_002: prevents empty-name saves and limits the update to the signed-in user's row.
+ */
+export async function saveProfileNames(
+  userId: string,
+  firstName: string,
+  lastName: string,
+): Promise<void> {
+  if (firstName.trim() === '') throw new Error('First name cannot be empty.');
+  if (lastName.trim() === '') throw new Error('Last name cannot be empty.');
+
+  const { data, error } = await supabase
+    .from('users')
+    .update({ first_name: firstName, last_name: lastName })
+    .eq('id', userId)
+    .select('id')
+    .maybeSingle();
+
+  if (error !== null) throw new Error(error.message);
+  if (!isRecord(data) || data.id !== userId) {
+    throw new Error('Profile update was not confirmed');
+  }
 }

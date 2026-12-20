@@ -1,0 +1,146 @@
+import { getProfile, saveProfileNames } from '@/services/profileService';
+import type { ProfileData } from '@/services/profileService';
+import { useProfileStore } from '@/state/useProfileStore';
+
+jest.mock('@/services/profileService', () => ({
+  getProfile: jest.fn(),
+  saveProfileNames: jest.fn(),
+}));
+
+const loadedProfile: ProfileData = {
+  firstName: 'Ari',
+  lastName: 'Lee',
+  profilePictureUrl: null,
+  showStudentEvents: false,
+};
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
+describe('useProfileStore', () => {
+  beforeEach(() => {
+    useProfileStore.getState().reset();
+    jest.mocked(getProfile).mockReset();
+    jest.mocked(saveProfileNames).mockReset();
+  });
+
+  it('loads profile data and the preference (Story_001)', async () => {
+    jest.mocked(getProfile).mockResolvedValue(loadedProfile);
+
+    await useProfileStore.getState().loadProfile('user-1');
+
+    expect(useProfileStore.getState()).toMatchObject({
+      firstName: 'Ari',
+      lastName: 'Lee',
+      showStudentEvents: false,
+      loadedUserId: 'user-1',
+      isLoaded: true,
+      error: null,
+    });
+  });
+
+  it('retains the default preference and exposes read failures (Story_001)', async () => {
+    jest.mocked(getProfile).mockRejectedValue(new Error('offline'));
+
+    await useProfileStore.getState().loadProfile('user-1');
+
+    expect(useProfileStore.getState()).toMatchObject({
+      showStudentEvents: true,
+      isLoaded: false,
+      error: 'offline',
+    });
+  });
+
+  it('ignores a profile result after reset or a user change (Story_001)', async () => {
+    const firstRequest = deferred<ProfileData>();
+    jest.mocked(getProfile).mockReturnValueOnce(firstRequest.promise);
+    const firstLoad = useProfileStore.getState().loadProfile('user-1');
+    useProfileStore.getState().reset();
+    firstRequest.resolve(loadedProfile);
+    await firstLoad;
+    expect(useProfileStore.getState()).toMatchObject({
+      firstName: null,
+      loadedUserId: null,
+      isLoaded: false,
+    });
+
+    const oldUserRequest = deferred<ProfileData>();
+    jest.mocked(getProfile).mockReturnValueOnce(oldUserRequest.promise);
+    const oldUserLoad = useProfileStore.getState().loadProfile('user-1');
+    jest.mocked(getProfile).mockResolvedValueOnce({ ...loadedProfile, firstName: 'Sam' });
+    await useProfileStore.getState().loadProfile('user-2');
+    oldUserRequest.resolve(loadedProfile);
+    await oldUserLoad;
+    expect(useProfileStore.getState()).toMatchObject({
+      firstName: 'Sam',
+      loadedUserId: 'user-2',
+      isLoaded: true,
+    });
+  });
+
+  it('updates persisted names only after the save succeeds (Story_002)', async () => {
+    const pendingSave = deferred<void>();
+    jest.mocked(saveProfileNames).mockReturnValue(pendingSave.promise);
+    useProfileStore.setState({
+      firstName: 'Ari',
+      lastName: 'Lee',
+      loadedUserId: 'user-1',
+      isLoaded: true,
+    });
+
+    const save = useProfileStore.getState().saveNames('user-1', 'Arianna', 'Leigh');
+    expect(useProfileStore.getState()).toMatchObject({
+      firstName: 'Ari',
+      lastName: 'Lee',
+      isSavingNames: true,
+      nameSaveSuccess: false,
+    });
+
+    pendingSave.resolve();
+    await save;
+
+    expect(saveProfileNames).toHaveBeenCalledWith('user-1', 'Arianna', 'Leigh');
+    expect(useProfileStore.getState()).toMatchObject({
+      firstName: 'Arianna',
+      lastName: 'Leigh',
+      nameSaveSuccess: true,
+      nameSaveError: null,
+    });
+  });
+
+  it('rejects blank names without a service call and retains persisted names on failure (Story_002)', async () => {
+    useProfileStore.setState({
+      firstName: 'Ari',
+      lastName: 'Lee',
+      loadedUserId: 'user-1',
+      isLoaded: true,
+    });
+    await useProfileStore.getState().saveNames('user-1', ' \n', 'Lee');
+    expect(saveProfileNames).not.toHaveBeenCalled();
+    expect(useProfileStore.getState()).toMatchObject({
+      nameSaveError: 'First name cannot be empty.',
+      firstName: 'Ari',
+      lastName: 'Lee',
+    });
+
+    await useProfileStore.getState().saveNames('user-1', 'Ari', ' \t ');
+    expect(saveProfileNames).not.toHaveBeenCalled();
+    expect(useProfileStore.getState().nameSaveError).toBe('Last name cannot be empty.');
+
+    jest.mocked(saveProfileNames).mockRejectedValue(new Error('offline'));
+    await useProfileStore.getState().saveNames('user-1', 'Arianna', 'Leigh');
+    expect(useProfileStore.getState()).toMatchObject({
+      firstName: 'Ari',
+      lastName: 'Lee',
+      nameSaveSuccess: false,
+      nameSaveError: 'offline',
+    });
+  });
+});
