@@ -40,10 +40,11 @@ Added a request sequence guard so profile reads that finish after a store reset 
 
 - Valid name updates are issued as one user-row UPDATE with `.eq('id', userId)` and only report success after Supabase returns that user's row.
 - Blank first or last names are rejected before any database update.
+- Names are trimmed before validation and persistence; first and last names longer than the database column limit of 100 characters are rejected in both the store and service.
 - Failed or unconfirmed updates do not alter the persisted profile names or show success.
 - Jest/jest-expo is configured with the `@/` TypeScript alias mapped to `src/`.
 - Supabase is mocked in service tests; the tests do not access the network.
-- Service and store tests cover Story_001 loading success, invalid preference/read failures, reset/user-switch stale results, and Story_002 save success, validation, and failures.
+- Service and store tests cover Story_001 loading success, invalid preference/read failures, reset/user-switch stale results, and Story_002 save success, validation, length limits, trimming, and failures.
 
 ### Files
 
@@ -56,9 +57,32 @@ Added a request sequence guard so profile reads that finish after a store reset 
 - `package.json`
 - `.adf/work-items/profile-settings/story-execution-tracker.md`
 
+## Story_003
+
+Implemented camera and photo-library profile image selection with permission requests, supported-format and 5 MB validation, Storage upload, and own-row URL persistence. Permission denial is shown as retryable inline screen feedback. The store displays the new image and success state only after the profile-row update is confirmed, and distinguishes upload failures from profile-update failures.
+
+### Acceptance criteria and tests
+
+- Added the `expo-image-picker` app plugin with explicit camera and photo-library permission copy; no dependency was added.
+- Each selection requests its corresponding permission before opening the picker. Android assets without a MIME type use their file extension; unknown and unsupported formats are rejected.
+- JPEG, PNG, and WebP files up to 5 MB are converted from base64 with global `atob` and uploaded to `profile_images/<userId>/<unique filename>` using `contentType` and `upsert: false`.
+- A public URL longer than the `users.profile_picture_url` 255-character limit is not persisted.
+- Image service tests mock the picker and Supabase Storage; tests cover library and camera selection, Android filename MIME fallback, wrong MIME type, oversized file, denied permission, upload failure, profile-row update failure, and the URL length limit. Store tests cover pending/success/error state, retaining the previous image on failure, and ignoring a result after reset.
+- Tests could not be run as requested; run the commands listed in Verification.
+
+### Files
+
+- `app.json`
+- `app/(app)/settings.tsx`
+- `src/services/profileService.ts`
+- `src/services/profileService.test.ts`
+- `src/state/useProfileStore.ts`
+- `src/state/useProfileStore.test.ts`
+- `.adf/work-items/profile-settings/story-execution-tracker.md`
+
 ## Verification
 
-Commands could not be run because the request prohibited command execution. Run these exact commands:
+Commands were not run as requested. Run these exact commands to verify the changes:
 
 - `npm test -- --runInBand`
 - `npm run typecheck`

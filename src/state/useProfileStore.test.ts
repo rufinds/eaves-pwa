@@ -1,10 +1,15 @@
-import { getProfile, saveProfileNames } from '@/services/profileService';
+import {
+  getProfile,
+  saveProfileNames,
+  selectAndSaveProfileImage,
+} from '@/services/profileService';
 import type { ProfileData } from '@/services/profileService';
 import { useProfileStore } from '@/state/useProfileStore';
 
 jest.mock('@/services/profileService', () => ({
   getProfile: jest.fn(),
   saveProfileNames: jest.fn(),
+  selectAndSaveProfileImage: jest.fn(),
 }));
 
 const loadedProfile: ProfileData = {
@@ -29,6 +34,7 @@ describe('useProfileStore', () => {
     useProfileStore.getState().reset();
     jest.mocked(getProfile).mockReset();
     jest.mocked(saveProfileNames).mockReset();
+    jest.mocked(selectAndSaveProfileImage).mockReset();
   });
 
   it('loads profile data and the preference (Story_001)', async () => {
@@ -95,7 +101,7 @@ describe('useProfileStore', () => {
       isLoaded: true,
     });
 
-    const save = useProfileStore.getState().saveNames('user-1', 'Arianna', 'Leigh');
+    const save = useProfileStore.getState().saveNames('user-1', ' Arianna ', ' Leigh ');
     expect(useProfileStore.getState()).toMatchObject({
       firstName: 'Ari',
       lastName: 'Lee',
@@ -141,6 +147,80 @@ describe('useProfileStore', () => {
       lastName: 'Lee',
       nameSaveSuccess: false,
       nameSaveError: 'offline',
+    });
+  });
+
+  it('rejects names over 100 characters without calling the service (Story_002)', async () => {
+    await useProfileStore.getState().saveNames('user-1', 'A'.repeat(101), 'Lee');
+
+    expect(saveProfileNames).not.toHaveBeenCalled();
+    expect(useProfileStore.getState()).toMatchObject({
+      isSavingNames: false,
+      nameSaveError: 'First name cannot be longer than 100 characters.',
+      nameSaveSuccess: false,
+    });
+
+    await useProfileStore.getState().saveNames('user-1', 'Ari', 'L'.repeat(101));
+    expect(saveProfileNames).not.toHaveBeenCalled();
+    expect(useProfileStore.getState().nameSaveError).toBe(
+      'Last name cannot be longer than 100 characters.',
+    );
+  });
+
+  it('updates the stored image only after the profile service confirms success (Story_003)', async () => {
+    useProfileStore.setState({ profilePictureUrl: 'https://example.test/old.jpg' });
+    const pendingSave = deferred<string | null>();
+    jest.mocked(selectAndSaveProfileImage).mockReturnValue(pendingSave.promise);
+
+    const save = useProfileStore.getState().saveProfileImage('user-1', 'camera');
+    expect(useProfileStore.getState()).toMatchObject({
+      profilePictureUrl: 'https://example.test/old.jpg',
+      isSavingProfileImage: true,
+      profileImageSuccess: false,
+    });
+
+    pendingSave.resolve('https://example.test/new.jpg');
+    await save;
+
+    expect(selectAndSaveProfileImage).toHaveBeenCalledWith('user-1', 'camera');
+    expect(useProfileStore.getState()).toMatchObject({
+      profilePictureUrl: 'https://example.test/new.jpg',
+      isSavingProfileImage: false,
+      profileImageError: null,
+      profileImageSuccess: true,
+    });
+  });
+
+  it('keeps the previous image and exposes failures for retry (Story_003)', async () => {
+    useProfileStore.setState({ profilePictureUrl: 'https://example.test/old.jpg' });
+    jest.mocked(selectAndSaveProfileImage).mockRejectedValue(
+      new Error('Profile update failed: database offline'),
+    );
+
+    await useProfileStore.getState().saveProfileImage('user-1', 'library');
+
+    expect(useProfileStore.getState()).toMatchObject({
+      profilePictureUrl: 'https://example.test/old.jpg',
+      isSavingProfileImage: false,
+      profileImageError: 'Profile update failed: database offline',
+      profileImageSuccess: false,
+    });
+  });
+
+  it('ignores an image save that completes after profile reset (Story_003)', async () => {
+    const pendingSave = deferred<string | null>();
+    jest.mocked(selectAndSaveProfileImage).mockReturnValue(pendingSave.promise);
+
+    const save = useProfileStore.getState().saveProfileImage('user-1', 'library');
+    useProfileStore.getState().reset();
+    pendingSave.resolve('https://example.test/old-user.jpg');
+    await save;
+
+    expect(useProfileStore.getState()).toMatchObject({
+      profilePictureUrl: null,
+      isSavingProfileImage: false,
+      profileImageError: null,
+      profileImageSuccess: false,
     });
   });
 });

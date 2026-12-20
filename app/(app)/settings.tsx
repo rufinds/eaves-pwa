@@ -3,12 +3,13 @@ import { View, StyleSheet } from 'react-native';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { StyledButton } from '@/components/StyledButton';
 import { Avatar, Card, EmptyState, InputField, Screen, Stack, Text } from '@/components/primitives';
+import type { ProfileImageSource } from '@/services/profileService';
 import { useAuthStore } from '@/state/useAuthStore';
 import { useProfileStore } from '@/state/useProfileStore';
 
 /**
  * Displays and edits the signed-in user's profile and student-event preference.
- * Story_001 and Story_002: loads through auth identity and reports persisted name updates.
+ * Story_001, Story_002, and Story_003: loads through auth identity and reports persisted profile updates.
  */
 export default function SettingsScreen() {
   const user = useAuthStore((state) => state.user);
@@ -24,6 +25,10 @@ export default function SettingsScreen() {
   const nameSaveError = useProfileStore((state) => state.nameSaveError);
   const nameSaveSuccess = useProfileStore((state) => state.nameSaveSuccess);
   const saveNames = useProfileStore((state) => state.saveNames);
+  const isSavingProfileImage = useProfileStore((state) => state.isSavingProfileImage);
+  const profileImageError = useProfileStore((state) => state.profileImageError);
+  const profileImageSuccess = useProfileStore((state) => state.profileImageSuccess);
+  const saveProfileImage = useProfileStore((state) => state.saveProfileImage);
   const [editedFirstName, setEditedFirstName] = useState('');
   const [editedLastName, setEditedLastName] = useState('');
 
@@ -65,6 +70,14 @@ export default function SettingsScreen() {
   const displayName = [firstName, lastName].filter((name): name is string => name !== null).join(' ');
   const preferenceLabel = showStudentEvents ? 'Shown' : 'Hidden';
 
+  /**
+   * Starts the camera or library flow for the authenticated account.
+   * Story_003: permission feedback is rendered inline through profileImageError.
+   */
+  function handleProfileImageSelection(source: ProfileImageSource): void {
+    if (user !== null) void saveProfileImage(user.id, source);
+  }
+
   return (
     <Screen>
       <Stack gap="lg">
@@ -72,6 +85,24 @@ export default function SettingsScreen() {
           <Stack padding="lg" gap="md" align="center">
             <Avatar uri={profilePictureUrl ?? undefined} name={displayName || undefined} size="lg" />
             <Text size="xl" weight="bold">{displayName || 'Name not set'}</Text>
+            <StyledButton
+              label="Take photo"
+              onPress={() => handleProfileImageSelection('camera')}
+              isLoading={isSavingProfileImage}
+              variant="secondary"
+              testID="take-profile-photo"
+            />
+            <StyledButton
+              label="Choose from library"
+              onPress={() => handleProfileImageSelection('library')}
+              isLoading={isSavingProfileImage}
+              variant="secondary"
+              testID="choose-profile-photo"
+            />
+            {profileImageError !== null && <Text tone="error">{profileImageError}</Text>}
+            {profileImageSuccess && (
+              <Text tone="success">Profile photo saved successfully.</Text>
+            )}
           </Stack>
         </Card>
         <Card>

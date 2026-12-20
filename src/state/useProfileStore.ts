@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { getProfile, saveProfileNames } from '../services/profileService';
+import {
+  getProfile,
+  saveProfileNames,
+  selectAndSaveProfileImage,
+} from '../services/profileService';
+import type { ProfileImageSource } from '../services/profileService';
 
 interface ProfileState {
   firstName: string | null;
@@ -13,17 +18,22 @@ interface ProfileState {
   isSavingNames: boolean;
   nameSaveError: string | null;
   nameSaveSuccess: boolean;
+  isSavingProfileImage: boolean;
+  profileImageError: string | null;
+  profileImageSuccess: boolean;
   loadProfile: (userId: string, force?: boolean) => Promise<void>;
   saveNames: (userId: string, firstName: string, lastName: string) => Promise<void>;
+  saveProfileImage: (userId: string, source: ProfileImageSource) => Promise<void>;
   reset: () => void;
 }
 
 let loadRequestSequence = 0;
 let loadingUserId: string | null = null;
+let profileImageSaveRequestSequence = 0;
 
 /**
  * Converts service failures into readable store feedback.
- * Story_001 and Story_002: supplies a clear fallback when an operation has no Error message.
+ * Story_001, Story_002, and Story_003: supplies a clear fallback when an operation has no Error message.
  */
 function toMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
@@ -45,6 +55,9 @@ export const useProfileStore = create<ProfileState>((set) => ({
   isSavingNames: false,
   nameSaveError: null,
   nameSaveSuccess: false,
+  isSavingProfileImage: false,
+  profileImageError: null,
+  profileImageSuccess: false,
   /**
    * Loads profile data once per user, skipping duplicate or concurrent requests unless forced.
    * Story_001: force supports retrying a failed profile read from the UI.
@@ -97,7 +110,9 @@ export const useProfileStore = create<ProfileState>((set) => ({
    * Story_002: supports own-profile name editing without presenting unsaved values as persisted.
    */
   saveNames: async (userId, firstName, lastName) => {
-    if (firstName.trim() === '') {
+    const trimmedFirstName = firstName.trim();
+    const trimmedLastName = lastName.trim();
+    if (trimmedFirstName === '') {
       set({
         isSavingNames: false,
         nameSaveError: 'First name cannot be empty.',
@@ -105,7 +120,7 @@ export const useProfileStore = create<ProfileState>((set) => ({
       });
       return;
     }
-    if (lastName.trim() === '') {
+    if (trimmedLastName === '') {
       set({
         isSavingNames: false,
         nameSaveError: 'Last name cannot be empty.',
@@ -113,13 +128,29 @@ export const useProfileStore = create<ProfileState>((set) => ({
       });
       return;
     }
+    if (Array.from(trimmedFirstName).length > 100) {
+      set({
+        isSavingNames: false,
+        nameSaveError: 'First name cannot be longer than 100 characters.',
+        nameSaveSuccess: false,
+      });
+      return;
+    }
+    if (Array.from(trimmedLastName).length > 100) {
+      set({
+        isSavingNames: false,
+        nameSaveError: 'Last name cannot be longer than 100 characters.',
+        nameSaveSuccess: false,
+      });
+      return;
+    }
 
     set({ isSavingNames: true, nameSaveError: null, nameSaveSuccess: false });
     try {
-      await saveProfileNames(userId, firstName, lastName);
+      await saveProfileNames(userId, trimmedFirstName, trimmedLastName);
       set({
-        firstName,
-        lastName,
+        firstName: trimmedFirstName,
+        lastName: trimmedLastName,
         isSavingNames: false,
         nameSaveError: null,
         nameSaveSuccess: true,
@@ -133,6 +164,35 @@ export const useProfileStore = create<ProfileState>((set) => ({
     }
   },
   /**
+   * Saves a selected profile image and changes the stored URL only after row confirmation.
+   * Story_003: exposes distinct failures, keeps failed images unsaved, and ignores results after reset.
+   */
+  saveProfileImage: async (userId, source) => {
+    const requestSequence = ++profileImageSaveRequestSequence;
+    set({
+      isSavingProfileImage: true,
+      profileImageError: null,
+      profileImageSuccess: false,
+    });
+    try {
+      const profilePictureUrl = await selectAndSaveProfileImage(userId, source);
+      if (requestSequence !== profileImageSaveRequestSequence) return;
+      set({
+        ...(profilePictureUrl === null ? {} : { profilePictureUrl }),
+        isSavingProfileImage: false,
+        profileImageError: null,
+        profileImageSuccess: profilePictureUrl !== null,
+      });
+    } catch (error) {
+      if (requestSequence !== profileImageSaveRequestSequence) return;
+      set({
+        isSavingProfileImage: false,
+        profileImageError: toMessage(error, 'Could not save profile image'),
+        profileImageSuccess: false,
+      });
+    }
+  },
+  /**
    * Clears profile and preference data when the authenticated session ends.
    * Story_001: prevents one user's profile data from remaining in the store after logout.
    * Also invalidates any profile request that is still in flight.
@@ -140,6 +200,7 @@ export const useProfileStore = create<ProfileState>((set) => ({
    */
   reset: () => {
     loadRequestSequence += 1;
+    profileImageSaveRequestSequence += 1;
     loadingUserId = null;
     set({
       firstName: null,
@@ -153,6 +214,9 @@ export const useProfileStore = create<ProfileState>((set) => ({
       isSavingNames: false,
       nameSaveError: null,
       nameSaveSuccess: false,
+      isSavingProfileImage: false,
+      profileImageError: null,
+      profileImageSuccess: false,
     });
   },
 }));
