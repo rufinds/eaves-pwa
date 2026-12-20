@@ -1,26 +1,40 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { IconButton } from '../primitives/IconButton';
+import { Row } from '../primitives/Row';
 import { colors, fontSize, spacing } from '../../theme/tokens';
 
 interface HomeHeaderProps {
   greeting: string;
   subGreeting: string;
   onLogout: () => void;
+  onSettings: () => void;
 }
 
-export function HomeHeader({ greeting, subGreeting, onLogout }: HomeHeaderProps) {
+/**
+ * Displays home identity and navigation actions.
+ * Story_001: provides the reachable entry to the authenticated profile settings route.
+ */
+export function HomeHeader({ greeting, subGreeting, onLogout, onSettings }: HomeHeaderProps) {
   return (
     <View style={styles.container}>
       <View style={styles.texts}>
         <Text style={styles.greeting} accessibilityRole="header">{greeting}</Text>
         <Text style={styles.subGreeting} numberOfLines={2}>{subGreeting}</Text>
       </View>
-      <IconButton
-        icon="log-out-outline"
-        onPress={onLogout}
-        accessibilityLabel="Log out"
-        testID="logout-button"
-      />
+      <Row gap="xs">
+        <IconButton
+          icon="settings-outline"
+          onPress={onSettings}
+          accessibilityLabel="Open profile settings"
+          testID="settings-button"
+        />
+        <IconButton
+          icon="log-out-outline"
+          onPress={onLogout}
+          accessibilityLabel="Log out"
+          testID="logout-button"
+        />
+      </Row>
     </View>
   );
 }

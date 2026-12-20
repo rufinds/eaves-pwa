@@ -9,14 +9,20 @@ import { HomeHeader } from '@/components/home/HomeHeader';
 import { HomeSkeleton } from '@/components/home/HomeSkeleton';
 import { TonightSection } from '@/components/home/TonightSection';
 import { StyledButton } from '@/components/StyledButton';
+import { LoadingScreen } from '@/components/LoadingScreen';
 import { EmptyState, Screen, Stack } from '@/components/primitives';
 import { useAuthStore } from '@/state/useAuthStore';
+import { useProfileStore } from '@/state/useProfileStore';
 import { useFeedStore } from '@/state/useFeedStore';
 import { useHealthStore } from '@/state/useHealthStore';
 import { useItemStore } from '@/state/useItemStore';
 import { getGreeting } from '@/utils/eventFormat';
 import { splitTonight } from '@/utils/eventTime';
 
+/**
+ * Displays the authenticated home only after the profile preference has loaded.
+ * Story_001: gates item and feed loading until profile/preferences loading succeeds.
+ */
 export default function HomeScreen() {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
@@ -27,16 +33,21 @@ export default function HomeScreen() {
   const checkConnection = useHealthStore((state) => state.checkConnection);
   const feed = useFeedStore();
   const userId = user?.id;
+  const profileIsLoading = useProfileStore((state) => state.isLoading);
+  const profileIsLoaded = useProfileStore((state) => state.isLoaded);
+  const profileError = useProfileStore((state) => state.error);
+  const loadProfile = useProfileStore((state) => state.loadProfile);
 
   useEffect(() => {
+    if (!profileIsLoaded) return;
     void loadItems();
     void checkConnection();
-  }, [loadItems, checkConnection]);
+  }, [profileIsLoaded, loadItems, checkConnection]);
 
   const { loadFeed } = feed;
   useEffect(() => {
-    if (userId !== undefined) void loadFeed(userId);
-  }, [userId, loadFeed]);
+    if (profileIsLoaded && userId !== undefined) void loadFeed(userId);
+  }, [profileIsLoaded, userId, loadFeed]);
 
   const { now, tonight, upcoming } = useMemo(() => {
     const snapshot = new Date();
@@ -52,12 +63,34 @@ export default function HomeScreen() {
   const retryFeed = () => {
     if (userId !== undefined) void loadFeed(userId);
   };
+  const retryProfile = () => {
+    if (userId !== undefined) void loadProfile(userId, true);
+  };
+
+  if (profileIsLoading && !profileIsLoaded) return <LoadingScreen />;
+  if (profileError !== null) {
+    return (
+      <Screen>
+        <EmptyState
+          title="Couldn't load profile"
+          description={profileError}
+          action={<StyledButton label="Try again" onPress={retryProfile} variant="secondary" />}
+        />
+      </Screen>
+    );
+  }
+  if (!profileIsLoaded) return <LoadingScreen />;
 
   return (
     <Screen>
       <Stack gap="lg">
         <Stack gap="sm">
-          <HomeHeader greeting={greeting} subGreeting={subGreeting} onLogout={() => void logout()} />
+          <HomeHeader
+            greeting={greeting}
+            subGreeting={subGreeting}
+            onLogout={() => void logout()}
+            onSettings={() => router.push('/settings')}
+          />
         </Stack>
 
         {isLoading && items.length === 0 && <HomeSkeleton />}
