@@ -3,6 +3,7 @@ import { supabase } from '@/services/supabase';
 import {
   getProfile,
   saveProfileNames,
+  saveStudentEventsPreference,
   selectAndSaveProfileImage,
 } from '@/services/profileService';
 
@@ -187,6 +188,32 @@ describe('profileService', () => {
     );
   });
 
+  it('updates and confirms only the authenticated user preference row (Story_004)', async () => {
+    const updateQuery = createQuery({ data: { user_id: 'user-1' }, error: null });
+    mockFrom.mockReturnValue(updateQuery);
+
+    await expect(saveStudentEventsPreference('user-1', false)).resolves.toBeUndefined();
+
+    expect(mockFrom).toHaveBeenCalledWith('user_ui_preferences');
+    expect(updateQuery.update).toHaveBeenCalledWith({ show_student_events: false });
+    expect(updateQuery.eq).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(updateQuery.select).toHaveBeenCalledWith('user_id');
+  });
+
+  it('rejects failed or unconfirmed preference updates without inserting (Story_004)', async () => {
+    const failedQuery = createQuery({ data: null, error: { message: 'write failed' } });
+    mockFrom.mockReturnValueOnce(failedQuery);
+    await expect(saveStudentEventsPreference('user-1', false)).rejects.toThrow('write failed');
+
+    const unconfirmedQuery = createQuery({ data: null, error: null });
+    mockFrom.mockReturnValueOnce(unconfirmedQuery);
+    await expect(saveStudentEventsPreference('user-1', false)).rejects.toThrow(
+      'Student-event preference update was not confirmed',
+    );
+    expect(unconfirmedQuery.update).toHaveBeenCalledTimes(1);
+    expect(mockFrom).toHaveBeenCalledTimes(2);
+  });
+
   it('uploads a supported image with explicit options and updates the own profile row (Story_003)', async () => {
     selectLibraryImage();
     const updateQuery = createQuery({ data: { id: 'user-1' }, error: null });
@@ -200,6 +227,7 @@ describe('profileService', () => {
     expect(mockImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       base64: true,
+      quality: 0.7,
     });
     expect(mockStorageFrom).toHaveBeenCalledWith('profile_images');
     expect(mockStorageUpload).toHaveBeenCalledWith(
@@ -229,6 +257,7 @@ describe('profileService', () => {
     expect(mockImagePicker.launchCameraAsync).toHaveBeenCalledWith({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       base64: true,
+      quality: 0.7,
     });
     expect(mockStorageUpload).toHaveBeenCalledWith(
       expect.stringMatching(/^user-1\/profile-.+\.jpg$/),

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import {
   getProfile,
   saveProfileNames,
+  saveStudentEventsPreference,
   selectAndSaveProfileImage,
 } from '../services/profileService';
 import type { ProfileImageSource } from '../services/profileService';
@@ -18,22 +19,27 @@ interface ProfileState {
   isSavingNames: boolean;
   nameSaveError: string | null;
   nameSaveSuccess: boolean;
+  isSavingStudentEvents: boolean;
+  studentEventsSaveError: string | null;
+  studentEventsSaveSuccess: boolean;
   isSavingProfileImage: boolean;
   profileImageError: string | null;
   profileImageSuccess: boolean;
   loadProfile: (userId: string, force?: boolean) => Promise<void>;
   saveNames: (userId: string, firstName: string, lastName: string) => Promise<void>;
+  saveStudentEvents: (userId: string, showStudentEvents: boolean) => Promise<void>;
   saveProfileImage: (userId: string, source: ProfileImageSource) => Promise<void>;
   reset: () => void;
 }
 
 let loadRequestSequence = 0;
 let loadingUserId: string | null = null;
+let studentEventsSaveRequestSequence = 0;
 let profileImageSaveRequestSequence = 0;
 
 /**
  * Converts service failures into readable store feedback.
- * Story_001, Story_002, and Story_003: supplies a clear fallback when an operation has no Error message.
+ * Story_001-004: supplies a clear fallback when an operation has no Error message.
  */
 function toMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
@@ -55,6 +61,9 @@ export const useProfileStore = create<ProfileState>((set) => ({
   isSavingNames: false,
   nameSaveError: null,
   nameSaveSuccess: false,
+  isSavingStudentEvents: false,
+  studentEventsSaveError: null,
+  studentEventsSaveSuccess: false,
   isSavingProfileImage: false,
   profileImageError: null,
   profileImageSuccess: false,
@@ -164,6 +173,37 @@ export const useProfileStore = create<ProfileState>((set) => ({
     }
   },
   /**
+   * Saves the requested preference and changes the visible value only after row confirmation.
+   * Story_004: retains the previous value while pending or after a failure, allowing a retry.
+   */
+  saveStudentEvents: async (userId, showStudentEvents) => {
+    if (useProfileStore.getState().isSavingStudentEvents) return;
+
+    const requestSequence = ++studentEventsSaveRequestSequence;
+    set({
+      isSavingStudentEvents: true,
+      studentEventsSaveError: null,
+      studentEventsSaveSuccess: false,
+    });
+    try {
+      await saveStudentEventsPreference(userId, showStudentEvents);
+      if (requestSequence !== studentEventsSaveRequestSequence) return;
+      set({
+        showStudentEvents,
+        isSavingStudentEvents: false,
+        studentEventsSaveError: null,
+        studentEventsSaveSuccess: true,
+      });
+    } catch (error) {
+      if (requestSequence !== studentEventsSaveRequestSequence) return;
+      set({
+        isSavingStudentEvents: false,
+        studentEventsSaveError: toMessage(error, 'Could not save student-event preference'),
+        studentEventsSaveSuccess: false,
+      });
+    }
+  },
+  /**
    * Saves a selected profile image and changes the stored URL only after row confirmation.
    * Story_003: exposes distinct failures, keeps failed images unsaved, and ignores results after reset.
    */
@@ -195,11 +235,12 @@ export const useProfileStore = create<ProfileState>((set) => ({
   /**
    * Clears profile and preference data when the authenticated session ends.
    * Story_001: prevents one user's profile data from remaining in the store after logout.
-   * Also invalidates any profile request that is still in flight.
-   * Story_001: prevents a stale response from restoring data after logout.
+   * Invalidates profile and preference writes still in flight so stale responses cannot restore data.
+   * Story_001 and Story_004: protect profile state after logout.
    */
   reset: () => {
     loadRequestSequence += 1;
+    studentEventsSaveRequestSequence += 1;
     profileImageSaveRequestSequence += 1;
     loadingUserId = null;
     set({
@@ -214,6 +255,9 @@ export const useProfileStore = create<ProfileState>((set) => ({
       isSavingNames: false,
       nameSaveError: null,
       nameSaveSuccess: false,
+      isSavingStudentEvents: false,
+      studentEventsSaveError: null,
+      studentEventsSaveSuccess: false,
       isSavingProfileImage: false,
       profileImageError: null,
       profileImageSuccess: false,

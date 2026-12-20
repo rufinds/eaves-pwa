@@ -93,6 +93,28 @@ export async function saveProfileNames(
 }
 
 /**
+ * Saves the requested student-event visibility for the user's existing preference row.
+ * The returned row confirms persistence; no row is created when the UPDATE matches nothing.
+ * Story_004: scopes the write to the authenticated user and reports unconfirmed updates as failures.
+ */
+export async function saveStudentEventsPreference(
+  userId: string,
+  showStudentEvents: boolean,
+): Promise<void> {
+  const { data, error } = await supabase
+    .from('user_ui_preferences')
+    .update({ show_student_events: showStudentEvents })
+    .eq('user_id', userId)
+    .select('user_id')
+    .maybeSingle();
+
+  if (error !== null) throw new Error(error.message);
+  if (!isRecord(data) || data.user_id !== userId) {
+    throw new Error('Student-event preference update was not confirmed');
+  }
+}
+
+/**
  * Selects an image after requesting the source permission, validates it, uploads it,
  * then links its public URL to the authenticated user's profile row.
  * Story_003: reports permission, upload, and profile-update failures separately;
@@ -116,10 +138,12 @@ export async function selectAndSaveProfileImage(
     ? await ImagePicker.launchCameraAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       base64: true,
+      quality: 0.7,
     })
     : await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       base64: true,
+      quality: 0.7,
     });
   if (pickerResult.canceled) return null;
 

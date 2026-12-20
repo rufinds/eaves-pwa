@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Switch } from 'react-native';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { StyledButton } from '@/components/StyledButton';
 import { Avatar, Card, EmptyState, InputField, Screen, Stack, Text } from '@/components/primitives';
@@ -9,7 +9,7 @@ import { useProfileStore } from '@/state/useProfileStore';
 
 /**
  * Displays and edits the signed-in user's profile and student-event preference.
- * Story_001, Story_002, and Story_003: loads through auth identity and reports persisted profile updates.
+ * Story_001-003 handle profile data and image workflows; Story_004 controls confirmed preference updates.
  */
 export default function SettingsScreen() {
   const user = useAuthStore((state) => state.user);
@@ -25,6 +25,10 @@ export default function SettingsScreen() {
   const nameSaveError = useProfileStore((state) => state.nameSaveError);
   const nameSaveSuccess = useProfileStore((state) => state.nameSaveSuccess);
   const saveNames = useProfileStore((state) => state.saveNames);
+  const isSavingStudentEvents = useProfileStore((state) => state.isSavingStudentEvents);
+  const studentEventsSaveError = useProfileStore((state) => state.studentEventsSaveError);
+  const studentEventsSaveSuccess = useProfileStore((state) => state.studentEventsSaveSuccess);
+  const saveStudentEvents = useProfileStore((state) => state.saveStudentEvents);
   const isSavingProfileImage = useProfileStore((state) => state.isSavingProfileImage);
   const profileImageError = useProfileStore((state) => state.profileImageError);
   const profileImageSuccess = useProfileStore((state) => state.profileImageSuccess);
@@ -68,7 +72,6 @@ export default function SettingsScreen() {
   if (!isLoaded) return <LoadingScreen />;
 
   const displayName = [firstName, lastName].filter((name): name is string => name !== null).join(' ');
-  const preferenceLabel = showStudentEvents ? 'Shown' : 'Hidden';
 
   /**
    * Starts the camera or library flow for the authenticated account.
@@ -76,6 +79,14 @@ export default function SettingsScreen() {
    */
   function handleProfileImageSelection(source: ProfileImageSource): void {
     if (user !== null) void saveProfileImage(user.id, source);
+  }
+
+  /**
+   * Requests a preference update while the controlled switch keeps showing persisted state.
+   * Story_004: handles normal changes and retries without optimistic UI updates.
+   */
+  function handleStudentEventsChange(value: boolean): void {
+    if (user !== null) void saveStudentEvents(user.id, value);
   }
 
   return (
@@ -153,9 +164,30 @@ export default function SettingsScreen() {
               <Text weight="medium">{lastName ?? 'Not set'}</Text>
             </View>
             <View style={styles.detailRow}>
-              <Text tone="muted">Student events</Text>
-              <Text weight="medium">{preferenceLabel}</Text>
+              <Text tone="muted">Show student events</Text>
+              <Switch
+                accessibilityLabel="Show student events"
+                value={showStudentEvents}
+                onValueChange={handleStudentEventsChange}
+                disabled={isSavingStudentEvents}
+                testID="show-student-events-switch"
+              />
             </View>
+            {isSavingStudentEvents && <Text tone="muted">Saving preference...</Text>}
+            {studentEventsSaveSuccess && (
+              <Text tone="success">Student-event preference saved.</Text>
+            )}
+            {studentEventsSaveError !== null && (
+              <>
+                <Text tone="error">{studentEventsSaveError}</Text>
+                <StyledButton
+                  label="Retry"
+                  onPress={() => handleStudentEventsChange(!showStudentEvents)}
+                  variant="secondary"
+                  testID="retry-student-events-preference"
+                />
+              </>
+            )}
           </Stack>
         </Card>
       </Stack>

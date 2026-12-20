@@ -61,8 +61,9 @@ function friendsOf(eventId: string, byEvent: Map<string, string[]>, profiles: Ma
  * Personalised feed, ranked like the Eaves API does it:
  * friends' RSVPs (+40), events of followed venues/organizers (+30),
  * overlap with followed genres (+20 each) and popularity (+2 per going).
+ * Story_005: excludes student events before ranking and limiting when the loaded preference is false.
  */
-export async function getForYou(userId: string): Promise<Item[]> {
+export async function getForYou(userId: string, showStudentEvents = true): Promise<Item[]> {
   const [follows, ownGenres, friendIds] = await Promise.all([
     getFollows(userId),
     getUserGenres(userId),
@@ -104,10 +105,13 @@ export async function getForYou(userId: string): Promise<Item[]> {
   const { data, error } = await query;
   if (error !== null) throw new Error(error.message);
 
-  const candidates = toRecords(data).flatMap((row) => {
+  const mappedCandidates = toRecords(data).flatMap((row) => {
     const item = toItemFromView(row);
     return item === null ? [] : [{ ...item, friendsAttending: friendsOf(item.id, friendRsvps, profiles) }];
   });
+  const candidates = showStudentEvents
+    ? mappedCandidates
+    : mappedCandidates.filter((item) => !item.isStudent);
 
   const scored = candidates.map((item) => {
     let score = 0;

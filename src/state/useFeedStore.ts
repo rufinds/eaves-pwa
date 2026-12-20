@@ -5,6 +5,7 @@ import type { FollowingItem } from '../services/feedService';
 import { getMyRsvps } from '../services/rsvpService';
 import type { Item } from '../types/Item';
 import type { ArtistItem, MyRsvp } from '../types/Social';
+import { useProfileStore } from './useProfileStore';
 
 export type FeedSection = 'forYou' | 'friends' | 'following' | 'artists';
 export type SectionStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -46,7 +47,11 @@ export const useFeedStore = create<FeedState>((set) => {
     status: { forYou: 'idle', friends: 'idle', following: 'idle', artists: 'idle' },
     loadFeed: async (userId) => {
       await Promise.all([
-        runSection('forYou', () => getForYou(userId), (forYou) => set({ forYou })),
+        runSection(
+          'forYou',
+          () => getForYou(userId, useProfileStore.getState().showStudentEvents),
+          (forYou) => set({ forYou }),
+        ),
         runSection('friends', () => getFriendsEvents(userId), (friendsEvents) => set({ friendsEvents })),
         runSection('following', () => getFollowing(userId), (following) => set({ following })),
         runSection('artists', getHomeArtists, (artists) => set({ artists })),

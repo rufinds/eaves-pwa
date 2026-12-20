@@ -18,10 +18,11 @@ import { useHealthStore } from '@/state/useHealthStore';
 import { useItemStore } from '@/state/useItemStore';
 import { getGreeting } from '@/utils/eventFormat';
 import { splitTonight } from '@/utils/eventTime';
+import { filterStudentEvents } from '@/utils/filterStudentEvents';
 
 /**
- * Displays the authenticated home only after the profile preference has loaded.
- * Story_001: gates item and feed loading until profile/preferences loading succeeds.
+ * Displays the authenticated home only after profile preferences have loaded and filters its event lists.
+ * Story_001 gates event loading; Story_005 applies preference changes without refetching.
  */
 export default function HomeScreen() {
   const user = useAuthStore((state) => state.user);
@@ -36,6 +37,7 @@ export default function HomeScreen() {
   const profileIsLoading = useProfileStore((state) => state.isLoading);
   const profileIsLoaded = useProfileStore((state) => state.isLoaded);
   const profileError = useProfileStore((state) => state.error);
+  const showStudentEvents = useProfileStore((state) => state.showStudentEvents);
   const loadProfile = useProfileStore((state) => state.loadProfile);
 
   useEffect(() => {
@@ -49,10 +51,33 @@ export default function HomeScreen() {
     if (profileIsLoaded && userId !== undefined) void loadFeed(userId);
   }, [profileIsLoaded, userId, loadFeed]);
 
+  const visibleItems = useMemo(
+    () => filterStudentEvents(items, showStudentEvents),
+    [items, showStudentEvents],
+  );
+  const visibleForYou = useMemo(
+    () => filterStudentEvents(feed.forYou, showStudentEvents),
+    [feed.forYou, showStudentEvents],
+  );
+  const visibleFriendsEvents = useMemo(
+    () => filterStudentEvents(feed.friendsEvents, showStudentEvents),
+    [feed.friendsEvents, showStudentEvents],
+  );
+  const visibleFollowing = useMemo(
+    () => {
+      const visibleIds = new Set(
+        filterStudentEvents(feed.following.map(({ item }) => item), showStudentEvents)
+          .map(({ id }) => id),
+      );
+      return feed.following.filter(({ item }) => visibleIds.has(item.id));
+    },
+    [feed.following, showStudentEvents],
+  );
+
   const { now, tonight, upcoming } = useMemo(() => {
     const snapshot = new Date();
-    return { now: snapshot, ...splitTonight(items, snapshot) };
-  }, [items]);
+    return { now: snapshot, ...splitTonight(visibleItems, snapshot) };
+  }, [visibleItems]);
 
   const nextItem = tonight[0] ?? upcoming[0];
   const greeting = `${getGreeting(now)}${user !== null ? `, ${user.name}` : ''}!`;
@@ -93,9 +118,9 @@ export default function HomeScreen() {
           />
         </Stack>
 
-        {isLoading && items.length === 0 && <HomeSkeleton />}
+        {isLoading && visibleItems.length === 0 && <HomeSkeleton />}
 
-        {error !== null && items.length === 0 && (
+        {error !== null && visibleItems.length === 0 && (
           <EmptyState
             title="Couldn't load events"
             description={error}
@@ -103,22 +128,26 @@ export default function HomeScreen() {
           />
         )}
 
-        {!isLoading && error === null && items.length === 0 && (
+        {!isLoading && error === null && visibleItems.length === 0 && (
           <EmptyState title="No upcoming events" description="Check back soon." />
         )}
 
         <TonightSection items={tonight} onPressItem={openItem} />
         <ForYouSection
-          items={feed.forYou}
+          items={visibleForYou}
           rsvps={feed.myRsvps}
           status={feed.status.forYou}
           onPressItem={openItem}
           onRetry={retryFeed}
         />
         <ComingUpSection items={upcoming} onPressItem={openItem} />
-        <FriendsSection items={feed.friendsEvents} rsvps={feed.myRsvps} onPressItem={openItem} />
+        <FriendsSection
+          items={visibleFriendsEvents}
+          rsvps={feed.myRsvps}
+          onPressItem={openItem}
+        />
         <FollowingSection
-          entries={feed.following}
+          entries={visibleFollowing}
           status={feed.status.following}
           onPressItem={openItem}
           onRetry={retryFeed}

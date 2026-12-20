@@ -65,6 +65,7 @@ Implemented camera and photo-library profile image selection with permission req
 
 - Added the `expo-image-picker` app plugin with explicit camera and photo-library permission copy; no dependency was added.
 - Each selection requests its corresponding permission before opening the picker. Android assets without a MIME type use their file extension; unknown and unsupported formats are rejected.
+- Both camera and library picker requests use image quality 0.7.
 - JPEG, PNG, and WebP files up to 5 MB are converted from base64 with global `atob` and uploaded to `profile_images/<userId>/<unique filename>` using `contentType` and `upsert: false`.
 - A public URL longer than the `users.profile_picture_url` 255-character limit is not persisted.
 - Image service tests mock the picker and Supabase Storage; tests cover library and camera selection, Android filename MIME fallback, wrong MIME type, oversized file, denied permission, upload failure, profile-row update failure, and the URL length limit. Store tests cover pending/success/error state, retaining the previous image on failure, and ignoring a result after reset.
@@ -80,10 +81,55 @@ Implemented camera and photo-library profile image selection with permission req
 - `src/state/useProfileStore.test.ts`
 - `.adf/work-items/profile-settings/story-execution-tracker.md`
 
+## Story_004
+
+Implemented a controlled settings switch for `show_student_events`. The profile store retains the persisted value while an own-row preference UPDATE is pending, changes it only after Supabase returns the matching `user_id`, and shows success confirmation or retry feedback after completion. The update uses `.eq('user_id', userId)` and `.select('user_id')`; no insert path was added.
+
+### Acceptance criteria and tests
+
+- The settings switch is disabled while saving and continues to display the stored value until the update succeeds.
+- Successful confirmation updates the switch and displays a saved message.
+- Failed or unconfirmed updates retain the previous value and expose a Retry action.
+- Service tests mock Supabase and cover confirmed own-row updates, database failures, and updates that return no row. Store tests cover pending/no-optimistic-change, success, and failure.
+
+### Files
+
+- `app/(app)/settings.tsx`
+- `src/services/profileService.ts`
+- `src/services/profileService.test.ts`
+- `src/state/useProfileStore.ts`
+- `src/state/useProfileStore.test.ts`
+- `.adf/work-items/profile-settings/story-execution-tracker.md`
+
+## Story_005
+
+Added `is_student` to table and view selections, runtime-validated it, and exposed it as `Item.isStudent`. The For You query maps `mv_for_you_events` rows with `toItemFromView`; it previously ranked and limited the unfiltered candidate pool, leaving student events in the service result. The loaded preference is now passed into `getForYou`, which removes student candidates before scoring and limiting. The home screen also continues to derive all visible lists from the current preference, so a saved preference change refilters loaded lists immediately without a network request.
+
+### Acceptance criteria and tests
+
+- Table and materialized-view mappers return the validated `isStudent` value and reject non-boolean data.
+- For You excludes mapped student events before ranking/limiting when the preference is false, and retains them when true.
+- The home screen filters Tonight, For You, Coming Up, Friends, and Following immediately from the current preference.
+- Home event lists derive their visible arrays from the current preference; all section data is filtered consistently.
+- Mapper, filter-helper, and feed-service tests cover student classification, both preference values, mixed feed results, and both event sources.
+
+### Files
+
+- `app/(app)/index.tsx`
+- `src/services/feedService.ts`
+- `src/services/feedService.test.ts`
+- `src/services/itemMapper.ts`
+- `src/services/itemMapper.test.ts`
+- `src/state/useFeedStore.ts`
+- `src/types/Item.ts`
+- `src/utils/filterStudentEvents.ts`
+- `src/utils/filterStudentEvents.test.ts`
+- `.adf/work-items/profile-settings/story-execution-tracker.md`
+
 ## Verification
 
-Commands were not run as requested. Run these exact commands to verify the changes:
+Commands were not run as requested. Run these exact commands to verify the Story_005 fix:
 
-- `npm test -- --runInBand`
+- `npm test -- --runInBand src/services/feedService.test.ts src/services/itemMapper.test.ts src/utils/filterStudentEvents.test.ts`
 - `npm run typecheck`
 - `npm run build:web`

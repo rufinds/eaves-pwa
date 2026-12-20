@@ -1,6 +1,7 @@
 import {
   getProfile,
   saveProfileNames,
+  saveStudentEventsPreference,
   selectAndSaveProfileImage,
 } from '@/services/profileService';
 import type { ProfileData } from '@/services/profileService';
@@ -9,6 +10,7 @@ import { useProfileStore } from '@/state/useProfileStore';
 jest.mock('@/services/profileService', () => ({
   getProfile: jest.fn(),
   saveProfileNames: jest.fn(),
+  saveStudentEventsPreference: jest.fn(),
   selectAndSaveProfileImage: jest.fn(),
 }));
 
@@ -34,6 +36,7 @@ describe('useProfileStore', () => {
     useProfileStore.getState().reset();
     jest.mocked(getProfile).mockReset();
     jest.mocked(saveProfileNames).mockReset();
+    jest.mocked(saveStudentEventsPreference).mockReset();
     jest.mocked(selectAndSaveProfileImage).mockReset();
   });
 
@@ -165,6 +168,45 @@ describe('useProfileStore', () => {
     expect(useProfileStore.getState().nameSaveError).toBe(
       'Last name cannot be longer than 100 characters.',
     );
+  });
+
+  it('keeps the previous preference while saving and updates it only after confirmation (Story_004)', async () => {
+    const pendingSave = deferred<void>();
+    jest.mocked(saveStudentEventsPreference).mockReturnValue(pendingSave.promise);
+    useProfileStore.setState({ showStudentEvents: true });
+
+    const save = useProfileStore.getState().saveStudentEvents('user-1', false);
+    expect(useProfileStore.getState()).toMatchObject({
+      showStudentEvents: true,
+      isSavingStudentEvents: true,
+      studentEventsSaveError: null,
+      studentEventsSaveSuccess: false,
+    });
+
+    pendingSave.resolve();
+    await save;
+
+    expect(saveStudentEventsPreference).toHaveBeenCalledWith('user-1', false);
+    expect(useProfileStore.getState()).toMatchObject({
+      showStudentEvents: false,
+      isSavingStudentEvents: false,
+      studentEventsSaveError: null,
+      studentEventsSaveSuccess: true,
+    });
+  });
+
+  it('retains the saved preference and exposes retryable feedback after a failure (Story_004)', async () => {
+    useProfileStore.setState({ showStudentEvents: true });
+    jest.mocked(saveStudentEventsPreference).mockRejectedValue(new Error('offline'));
+
+    await useProfileStore.getState().saveStudentEvents('user-1', false);
+
+    expect(useProfileStore.getState()).toMatchObject({
+      showStudentEvents: true,
+      isSavingStudentEvents: false,
+      studentEventsSaveError: 'offline',
+      studentEventsSaveSuccess: false,
+    });
   });
 
   it('updates the stored image only after the profile service confirms success (Story_003)', async () => {

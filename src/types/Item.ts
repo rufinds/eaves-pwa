@@ -26,6 +26,8 @@ export interface Item {
   genreKeys: string[];
   ticketUrl: string | null;
   status: string;
+  /** Whether this event is classified as a student event in the source row. */
+  isStudent: boolean;
   venueId: string | null;
   organizerId: string | null;
   /** Unclaimed organizer directory profile, used when there is no organizer account. */

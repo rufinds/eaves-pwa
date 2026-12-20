@@ -1,6 +1,13 @@
 import type { Item } from '../types/Item';
 import { humanize } from '../utils/eventFormat';
-import { isRecord, readNumber, readRelation, readString, readStringArray } from '../utils/guards';
+import {
+  isRecord,
+  readBoolean,
+  readNumber,
+  readRelation,
+  readString,
+  readStringArray,
+} from '../utils/guards';
 
 /** Columns (and embedded relations) selected from the `events` table. */
 export const EVENT_COLUMNS = [
@@ -16,6 +23,7 @@ export const EVENT_COLUMNS = [
   'cover_image_url',
   'ticket_url',
   'status',
+  'is_student',
   'venue_id',
   'organizer_id',
   'organizer_directory_profile_id',
@@ -34,6 +42,7 @@ export const VIEW_COLUMNS = [
   'event_type',
   'genres',
   'status',
+  'is_student',
   'cover_image_url',
   'price',
   'min_age',
@@ -63,6 +72,10 @@ function readRequired(row: Record<string, unknown>): RequiredFields | null {
   return { id, title, startsAt };
 }
 
+/**
+ * Maps shared validated event fields, including student classification, to Item properties.
+ * Story_005: preserves the source boolean for consistent preference filtering.
+ */
 function readCommon(row: Record<string, unknown>, required: RequiredFields) {
   return {
     ...required,
@@ -76,6 +89,7 @@ function readCommon(row: Record<string, unknown>, required: RequiredFields) {
     genreKeys: readStringArray(row, 'genres'),
     ticketUrl: readString(row, 'ticket_url'),
     status: readString(row, 'status') ?? 'scheduled',
+    isStudent: readBoolean(row, 'is_student'),
     venueId: readString(row, 'venue_id'),
     organizerId: readString(row, 'organizer_id'),
     organizerDirectoryId: readString(row, 'organizer_directory_profile_id'),
@@ -84,9 +98,10 @@ function readCommon(row: Record<string, unknown>, required: RequiredFields) {
   };
 }
 
-/** Maps one row of `events` (with embedded venue and location) to an Item. */
+/** Maps one row of `events` (with embedded venue and location) to an Item. Story_005 validates is_student. */
 export function toItem(row: unknown): Item | null {
   if (!isRecord(row)) return null;
+  if (typeof row.is_student !== 'boolean') return null;
   const required = readRequired(row);
   if (required === null) return null;
 
@@ -106,9 +121,10 @@ export function toItem(row: unknown): Item | null {
   };
 }
 
-/** Maps one row of `mv_for_you_events` to an Item. */
+/** Maps one row of `mv_for_you_events` to an Item. Story_005 validates is_student. */
 export function toItemFromView(row: unknown): Item | null {
   if (!isRecord(row)) return null;
+  if (typeof row.is_student !== 'boolean') return null;
   const required = readRequired(row);
   if (required === null) return null;
 
