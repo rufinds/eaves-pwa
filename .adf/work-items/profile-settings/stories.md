@@ -190,3 +190,83 @@
   - Architecture — Operation Flow 5, Component Boundaries, and ADR003.
 - **Demo Scope:** Load mixed student/non-student events, switch the preference off, and show each event list update consistently.
 - **Business Value:** Applies one understandable preference across the entire event-discovery experience.
+
+### Epic: Profile Settings Experience Polish
+
+**Purpose:** Give the existing Settings experience a consistent dark visual design and a clear, compact interaction model.
+
+**Scope:** Update existing design-token values and redesign only the Settings screen presentation. Existing profile, image, and preference behavior remains in place; no service, store, or database changes are included.
+
+**Relevant source requirements:** Analysis — Use the existing design system in `src/theme` and `src/components`; this work item's requested Story_006 and Story_007 UI/UX requirements.
+
+#### Story_006 - Align design tokens with the production look
+
+- **Epic:** Profile Settings Experience Polish
+- **Delivery Context:** MVP
+- **Layer Tags:** Front-End
+- **Dependencies:** None
+- **Description:**
+  > As a user,
+  > I want the app's shared design tokens to reflect the specified dark Eaves visual style,
+  > So that screens have a consistent appearance without screen-specific color values.
+- **Deliverables:** Update values in `src/theme/tokens.ts` while preserving existing token names and APIs. Use background `#0A0A0A`, card surface `#141414` with a `rgba(255,255,255,0.14)` hairline border and 12px radius, secondary surface `#1E1E1E`, primary red `#9A0A0A`, text `#F5F5F5`, secondary text `#E0E0E0`, tertiary text `#8A8A8A`, border `#333333`, success `#2E8B32`, and error `#BC0101`. Provide the specified spacing values (4, 8, 16, 24, 32px) and radius values (4, 8, 12, 16, 24px) through the existing token API. Screen styling uses tokens rather than hard-coded colors.
+- **Business Rules:**
+  - Keep existing exported token names and APIs available to their current consumers.
+  - Use the dark theme only; do not add theme selection or light-theme behavior.
+- **Acceptance Criteria:**
+  - Given a screen reads the background token, when rendered, then its background resolves to `#0A0A0A`.
+  - Given the card-surface token is used, then its value is `#141414`, its hairline border is `rgba(255,255,255,0.14)`, and its radius is 12px.
+  - Given the remaining semantic color tokens are used, then they resolve to the exact specified secondary surface, primary, text, secondary text, tertiary text, border, success, and error values.
+  - Given spacing and radius tokens are used, then the available scales include exactly the requested values while existing token names and APIs remain usable.
+  - Given screen styling is inspected, then colors are referenced through theme tokens rather than hard-coded color literals.
+  - Existing unit tests continue to pass; this story adds no dependency and changes no service, store, or database behavior.
+- **Test Scenarios:**
+  - Verify semantic token values and that existing token exports remain available.
+  - Run the existing unit-test suite and type check after token values are updated.
+  - Inspect screen styling for hard-coded colors.
+- **Regression Suite:** Yes - shared tokens affect the visual appearance of screens throughout the app.
+- **Requirement Traceability:**
+  - Analysis — Constraints and Dependencies: use the existing design system in `src/theme` and `src/components`.
+  - User request — Story_006: exact dark-theme colors, card border/radius, spacing and radius scales, unchanged token names/APIs, token-only screen colors, UI-only scope, and no new dependencies.
+- **Demo Scope:** Show the dark background, card and secondary surfaces, typography, and shared spacing/radius styling using the updated tokens.
+- **Business Value:** Establishes a consistent visual foundation for the Settings redesign and other token-driven screens.
+- **Out of Scope:** New theme modes, changes to service/store/database behavior, and changes to profile or preference workflows.
+
+#### Story_007 - Redesign the Settings screen
+
+- **Epic:** Profile Settings Experience Polish
+- **Delivery Context:** MVP
+- **Layer Tags:** Front-End
+- **Dependencies:** Story_001, Story_002, Story_003, Story_004, Story_006
+- **Description:**
+  > As a signed-in user,
+  > I want profile and app-preference controls presented in a clear, consistent Settings screen,
+  > So that I can recognize my profile, update my information, and manage the student-event setting easily.
+- **Deliverables:** Restyle the existing Settings screen using shared primitives and design tokens, with a centered title bar and round arrow back button; a hero card with an 80px rounded-square avatar, red plus badge, full name, and visible image saving, permission, and upload feedback; and uppercase PROFILE and APP sections above bordered cards. The PROFILE card contains first-name and last-name fields and one Save button, without the duplicate read-only Profile details card. The APP card contains a Show student events icon row with its controlled switch, pending feedback, and visible error/retry feedback. Tapping the avatar opens an inline action sheet with Take photo, Choose from library, and Cancel; it must work on web without a nested Modal. Preserve every existing settings-control testID.
+- **Business Rules:**
+  - Reuse the existing profile, image-selection, name-save, and preference behavior; do not change services, stores, or database behavior.
+  - Preserve the persisted preference display and pending, error, and retry behavior already provided by the preference flow.
+  - Keep all copy in English and the screen dark-theme-only.
+- **Acceptance Criteria:**
+  - Given the Settings screen is open, then it shows a centered title bar with a round arrow back button consistent with other screens, rather than a plain Back text control.
+  - Given the hero card is displayed, then it shows an 80px rounded-square avatar with a small red plus badge, the full name, a visible pending indication while an image is saving, and visible existing feedback for permission denial, upload failure, profile-update failure, and success when applicable.
+  - Given the user taps the avatar, then an inline action sheet presents Take photo, Choose from library, and Cancel; selecting either source continues to the existing image flow, Cancel dismisses the sheet, and this works on web without opening a nested Modal.
+  - Given the PROFILE section is displayed, then its bordered card contains the first-name and last-name fields and one Save button, and the duplicate read-only Profile details card is absent.
+  - Given the APP section is displayed, then its bordered card has an icon row labeled Show student events, a controlled switch with a red on-track and white thumb, and visible pending feedback while saving.
+  - Given preference saving fails, then the error and retry control remain visible and the switch continues to reflect the existing persisted state.
+  - Given section labels are rendered, then they are uppercase, 13px, semibold, letter-spaced by 1, use the tertiary text token, and appear above bordered cards; list rows use icons, labels, hairline separators, and consistent spacing.
+  - Given existing settings controls are exercised, then their testIDs remain: `take-profile-photo`, `choose-profile-photo`, `profile-first-name`, `profile-last-name`, `save-profile-names`, `show-student-events-switch`, and `retry-student-events-preference`.
+  - Given the redesign is complete, then existing Stories 001–005 behaviors and the existing unit tests continue to work; no service, store, or database changes or new dependencies are introduced.
+- **Test Scenarios:**
+  - Verify the header, avatar dimensions/badge, section labels, cards, row separators, switch colors, and removal of the duplicate details card.
+  - Tap the avatar on native and web; select each image source and dismiss using Cancel, confirming the existing image flow is invoked for both sources.
+  - Verify profile-name edits and save feedback, image pending/permission/upload feedback, and preference pending, failure, and retry behavior.
+  - Verify all listed testIDs are present on their corresponding controls and run the existing unit-test suite.
+- **Regression Suite:** Yes - this screen composes the existing profile, image, and preference controls whose behavior must remain intact.
+- **Requirement Traceability:**
+  - Analysis — In Scope: Settings/Profile screen uses existing design tokens and shared UI primitives.
+  - Story_001–004 — Existing profile loading, name editing, image selection/save, and preference behavior retained by this UI-only redesign.
+  - User request — Story_007: header, hero/avatar/action sheet, profile and app sections, typography/layout, switch states, existing testIDs, English-only dark theme, UI-only scope, and no new dependencies.
+- **Demo Scope:** Open Settings, navigate back with the round arrow, view the profile hero and statuses, invoke and cancel the inline photo action sheet, save profile names, and observe the student-events switch's pending and retryable error states.
+- **Business Value:** Makes key profile and preference actions easier to discover and gives Settings a cohesive, polished presentation without changing existing behavior.
+- **Out of Scope:** New profile or preference capabilities, changes to data flows, additional languages or themes, and native-only nested modal presentation.

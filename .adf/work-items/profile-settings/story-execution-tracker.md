@@ -5,3 +5,5 @@
 | 3 | Story_003 | Select and save a profile image | Profile Settings | Done |
 | 4 | Story_004 | Save the show-student-events preference | Student Event Preference | Done |
 | 5 | Story_005 | Filter all event lists by the student preference | Student Event Preference | Done - regression fix added; validation pending |
+| 6 | Story_006 | Align design tokens with the production look | Profile Settings Experience Polish | ToDo |
+| 7 | Story_007 | Redesign the Settings screen | Profile Settings Experience Polish | ToDo |
