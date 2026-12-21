@@ -22,7 +22,14 @@ export default function AppLayout() {
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="details/[id]" options={{ title: 'Event', headerLeft: () => <HeaderBackButton /> }} />
-      <Stack.Screen name="settings" options={{ title: 'Profile', headerLeft: () => <HeaderBackButton /> }} />
+      <Stack.Screen
+        name="settings"
+        options={{
+          title: 'Settings',
+          headerTitleAlign: 'center',
+          headerLeft: () => <HeaderBackButton />,
+        }}
+      />
     </Stack>
   );
 }

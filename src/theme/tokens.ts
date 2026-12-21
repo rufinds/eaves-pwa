@@ -3,20 +3,20 @@
  * Components read from here, screens never hardcode colors or spacing.
  */
 export const colors = {
-  background: '#151515',
-  surface: '#1E1E1E',
-  surfaceVariant: '#2C2C2C',
+  background: '#0A0A0A',
+  surface: '#141414',
+  surfaceVariant: '#1E1E1E',
   /** Darker layer used for the content block of event cards. */
   contentSurface: '#111111',
   /** Surface of compact cards. */
-  cardSurface: '#0D0D0D',
+  cardSurface: '#141414',
   inputBackground: '#252525',
   inputBorder: '#444444',
   border: '#333333',
   divider: '#333333',
   text: '#F5F5F5',
   textSecondary: '#E0E0E0',
-  textMuted: '#BBBBBB',
+  textMuted: '#8A8A8A',
   placeholder: '#777777',
   primary: '#9A0A0A',
   primaryLight: '#B01212',
@@ -27,17 +27,17 @@ export const colors = {
   accentText: '#2E8B32',
   success: '#2E8B32',
   warning: '#B45309',
-  error: '#CB0000',
+  error: '#BC0101',
   errorText: '#FF6B6B',
   white: '#FFFFFF',
   imagePlaceholder: '#1A1A1A',
-  cardBorder: 'rgba(154, 10, 10, 0.35)',
+  cardBorder: 'rgba(255,255,255,0.14)',
   cardBodyBorder: 'rgba(154, 10, 10, 0.15)',
   rowCard: '#161616',
   rowCardBorder: 'rgba(154, 10, 10, 0.13)',
   rowDivider: '#222222',
   glassChip: 'rgba(13, 13, 13, 0.82)',
-  hairline: 'rgba(255, 255, 255, 0.18)',
+  hairline: 'rgba(255,255,255,0.14)',
   imageDim: 'rgba(0, 0, 0, 0.22)',
   imageFadeStart: 'rgba(0, 0, 0, 0)',
 };
@@ -55,9 +55,11 @@ export const spacing = {
 };
 
 export const radius = {
+  xs: 4,
   sm: 8,
   md: 12,
   lg: 16,
+  xl: 24,
   full: 9999,
 };
 

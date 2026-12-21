@@ -1,4 +1,5 @@
 import { Text as RNText, StyleSheet } from 'react-native';
+import type { StyleProp, TextStyle } from 'react-native';
 import { colors, fontSize } from '../../theme/tokens';
 
 type Tone = 'default' | 'muted' | 'primary' | 'error' | 'success';
@@ -12,8 +13,13 @@ interface TextProps {
   color?: string;
   align?: 'left' | 'center' | 'right';
   numberOfLines?: number;
+  style?: StyleProp<TextStyle>;
 }
 
+/**
+ * Applies shared typography, tones, alignment, and optional presentation overrides.
+ * Story_007 uses the override for uppercase section labels.
+ */
 export function Text({
   children,
   size = 'md',
@@ -22,6 +28,7 @@ export function Text({
   color,
   align = 'left',
   numberOfLines,
+  style,
 }: TextProps) {
   return (
     <RNText
@@ -31,6 +38,7 @@ export function Text({
         toneStyles[tone],
         { textAlign: align },
         color !== undefined && { color },
+        style,
       ]}
       numberOfLines={numberOfLines}
     >

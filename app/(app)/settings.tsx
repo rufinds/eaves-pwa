@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
-import { View, StyleSheet, Switch } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { StyledButton } from '@/components/StyledButton';
-import { Avatar, Card, EmptyState, InputField, Screen, Stack, Text } from '@/components/primitives';
+import { Avatar, Card, EmptyState, Icon, InputField, Screen, Stack, Text } from '@/components/primitives';
 import type { ProfileImageSource } from '@/services/profileService';
 import { useAuthStore } from '@/state/useAuthStore';
 import { useProfileStore } from '@/state/useProfileStore';
+import { colors, radius, spacing } from '@/theme/tokens';
 
 /**
- * Displays and edits the signed-in user's profile and student-event preference.
- * Story_001-003 handle profile data and image workflows; Story_004 controls confirmed preference updates.
+ * Displays and edits the signed-in profile while preserving the existing profile workflows.
+ * Story_007 renders the profile and preference experience with a web-safe inline image action sheet.
  */
 export default function SettingsScreen() {
   const user = useAuthStore((state) => state.user);
@@ -35,6 +36,7 @@ export default function SettingsScreen() {
   const saveProfileImage = useProfileStore((state) => state.saveProfileImage);
   const [editedFirstName, setEditedFirstName] = useState('');
   const [editedLastName, setEditedLastName] = useState('');
+  const [isAvatarActionsVisible, setIsAvatarActionsVisible] = useState(false);
 
   useEffect(() => {
     if (user !== null && !isLoaded && !isLoading) void loadProfile(user.id);
@@ -78,6 +80,7 @@ export default function SettingsScreen() {
    * Story_003: permission feedback is rendered inline through profileImageError.
    */
   function handleProfileImageSelection(source: ProfileImageSource): void {
+    setIsAvatarActionsVisible(false);
     if (user !== null) void saveProfileImage(user.id, source);
   }
 
@@ -94,112 +97,181 @@ export default function SettingsScreen() {
       <Stack gap="lg">
         <Card>
           <Stack padding="lg" gap="md" align="center">
-            <Avatar uri={profilePictureUrl ?? undefined} name={displayName || undefined} size="lg" />
-            <Text size="xl" weight="bold">{displayName || 'Name not set'}</Text>
-            <StyledButton
-              label="Take photo"
-              onPress={() => handleProfileImageSelection('camera')}
-              isLoading={isSavingProfileImage}
-              variant="secondary"
-              testID="take-profile-photo"
-            />
-            <StyledButton
-              label="Choose from library"
-              onPress={() => handleProfileImageSelection('library')}
-              isLoading={isSavingProfileImage}
-              variant="secondary"
-              testID="choose-profile-photo"
-            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Change profile photo"
+              onPress={() => setIsAvatarActionsVisible((visible) => !visible)}
+              style={({ pressed }) => [styles.avatarAction, pressed && styles.pressed]}
+            >
+              <Avatar
+                uri={profilePictureUrl ?? undefined}
+                name={displayName || undefined}
+                size="lg"
+                shape="square"
+              />
+              <View style={styles.plusBadge}>
+                <Text size="lg" weight="bold" color={colors.white}>+</Text>
+              </View>
+            </Pressable>
+            <Text size="xl" weight="bold" align="center">
+              {displayName || 'Name not set'}
+            </Text>
+            {isSavingProfileImage && <Text tone="muted">Saving profile photo...</Text>}
             {profileImageError !== null && <Text tone="error">{profileImageError}</Text>}
             {profileImageSuccess && (
               <Text tone="success">Profile photo saved successfully.</Text>
             )}
-          </Stack>
-        </Card>
-        <Card>
-          <Stack padding="lg" gap="md">
-            <Text size="lg" weight="bold">Edit profile</Text>
-            <InputField
-              label="First name"
-              value={editedFirstName}
-              onChangeText={setEditedFirstName}
-              placeholder="First name"
-              testID="profile-first-name"
-            />
-            <InputField
-              label="Last name"
-              value={editedLastName}
-              onChangeText={setEditedLastName}
-              placeholder="Last name"
-              testID="profile-last-name"
-              onSubmitEditing={() => {
-                if (user !== null) void saveNames(user.id, editedFirstName, editedLastName);
-              }}
-            />
-            <StyledButton
-              label="Save names"
-              onPress={() => {
-                if (user !== null) void saveNames(user.id, editedFirstName, editedLastName);
-              }}
-              isLoading={isSavingNames}
-              testID="save-profile-names"
-            />
-            {nameSaveError !== null && <Text tone="error">{nameSaveError}</Text>}
-            {nameSaveSuccess &&
-              editedFirstName === firstName &&
-              editedLastName === lastName && (
-                <Text tone="success">Names saved successfully.</Text>
-              )}
-          </Stack>
-        </Card>
-        <Card>
-          <Stack padding="lg" gap="md">
-            <Text size="lg" weight="bold">Profile details</Text>
-            <View style={styles.detailRow}>
-              <Text tone="muted">First name</Text>
-              <Text weight="medium">{firstName ?? 'Not set'}</Text>
-            </View>
-            <View style={styles.detailRow}>
-              <Text tone="muted">Last name</Text>
-              <Text weight="medium">{lastName ?? 'Not set'}</Text>
-            </View>
-            <View style={styles.detailRow}>
-              <Text tone="muted">Show student events</Text>
-              <Switch
-                accessibilityLabel="Show student events"
-                value={showStudentEvents}
-                onValueChange={handleStudentEventsChange}
-                disabled={isSavingStudentEvents}
-                testID="show-student-events-switch"
-              />
-            </View>
-            {isSavingStudentEvents && <Text tone="muted">Saving preference...</Text>}
-            {studentEventsSaveSuccess && (
-              <Text tone="success">Student-event preference saved.</Text>
-            )}
-            {studentEventsSaveError !== null && (
-              <>
-                <Text tone="error">{studentEventsSaveError}</Text>
+            {isAvatarActionsVisible && (
+              <View style={styles.actionSheet}>
                 <StyledButton
-                  label="Retry"
-                  onPress={() => handleStudentEventsChange(!showStudentEvents)}
+                  label="Take photo"
+                  onPress={() => handleProfileImageSelection('camera')}
+                  isLoading={isSavingProfileImage}
                   variant="secondary"
-                  testID="retry-student-events-preference"
+                  testID="take-profile-photo"
                 />
-              </>
+                <StyledButton
+                  label="Choose from library"
+                  onPress={() => handleProfileImageSelection('library')}
+                  isLoading={isSavingProfileImage}
+                  variant="secondary"
+                  testID="choose-profile-photo"
+                />
+                <StyledButton
+                  label="Cancel"
+                  onPress={() => setIsAvatarActionsVisible(false)}
+                  variant="secondary"
+                />
+              </View>
             )}
           </Stack>
         </Card>
+
+        <View>
+          <View style={styles.sectionLabel}>
+            <Text size="sm" weight="semibold" color={colors.textMuted} style={styles.sectionLabelText}>PROFILE</Text>
+          </View>
+          <Card>
+            <Stack padding="lg" gap="md">
+              <InputField
+                label="First name"
+                value={editedFirstName}
+                onChangeText={setEditedFirstName}
+                placeholder="First name"
+                testID="profile-first-name"
+              />
+              <InputField
+                label="Last name"
+                value={editedLastName}
+                onChangeText={setEditedLastName}
+                placeholder="Last name"
+                testID="profile-last-name"
+                onSubmitEditing={() => {
+                  if (user !== null) void saveNames(user.id, editedFirstName, editedLastName);
+                }}
+              />
+              <StyledButton
+                label="Save names"
+                onPress={() => {
+                  if (user !== null) void saveNames(user.id, editedFirstName, editedLastName);
+                }}
+                isLoading={isSavingNames}
+                testID="save-profile-names"
+              />
+              {nameSaveError !== null && <Text tone="error">{nameSaveError}</Text>}
+              {nameSaveSuccess &&
+                editedFirstName === firstName &&
+                editedLastName === lastName && (
+                  <Text tone="success">Names saved successfully.</Text>
+                )}
+            </Stack>
+          </Card>
+        </View>
+
+        <View>
+          <View style={styles.sectionLabel}>
+            <Text size="sm" weight="semibold" color={colors.textMuted} style={styles.sectionLabelText}>APP</Text>
+          </View>
+          <Card>
+            <Stack padding="lg" gap="md">
+              <View style={styles.preferenceRow}>
+                <View style={styles.preferenceLabel}>
+                  <Icon name="school-outline" size={20} color={colors.textMuted} />
+                  <Text weight="medium">Show student events</Text>
+                </View>
+                <Switch
+                  accessibilityLabel="Show student events"
+                  value={showStudentEvents}
+                  onValueChange={handleStudentEventsChange}
+                  disabled={isSavingStudentEvents}
+                  trackColor={{ false: colors.border, true: colors.primary }}
+                  thumbColor={colors.white}
+                  testID="show-student-events-switch"
+                />
+              </View>
+              {isSavingStudentEvents && <Text tone="muted">Saving preference...</Text>}
+              {studentEventsSaveSuccess && (
+                <Text tone="success">Student-event preference saved.</Text>
+              )}
+              {studentEventsSaveError !== null && (
+                <>
+                  <Text tone="error">{studentEventsSaveError}</Text>
+                  <StyledButton
+                    label="Retry"
+                    onPress={() => handleStudentEventsChange(!showStudentEvents)}
+                    variant="secondary"
+                    testID="retry-student-events-preference"
+                  />
+                </>
+              )}
+            </Stack>
+          </Card>
+        </View>
       </Stack>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  detailRow: {
+  avatarAction: {
+    position: 'relative',
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  plusBadge: {
+    position: 'absolute',
+    right: -spacing.sm,
+    bottom: -spacing.xs,
+    width: 28,
+    height: 28,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionSheet: {
+    width: '100%',
+    gap: spacing.sm,
+    paddingTop: spacing.sm,
+  },
+  sectionLabel: {
+    marginBottom: spacing.sm,
+  },
+  sectionLabelText: {
+    fontSize: 13,
+    letterSpacing: 1,
+  },
+  preferenceRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 16,
+    alignItems: 'center',
+  },
+  preferenceLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
 });

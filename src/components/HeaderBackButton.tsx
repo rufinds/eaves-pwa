@@ -1,14 +1,14 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { Icon } from './primitives/Icon';
-import { Text } from './primitives/Text';
-import { colors, spacing } from '../theme/tokens';
+import { colors, layout, radius } from '../theme/tokens';
 
 /**
  * Back button for the navigation header. Falls back to the home screen when
  * the page was opened directly (no history), e.g. from a shared link.
  */
 export function HeaderBackButton() {
+  /** Story_007: navigates to prior history or home, never rendering a plain text back control. */
   const handlePress = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/');
@@ -23,12 +23,20 @@ export function HeaderBackButton() {
       style={({ pressed }) => [styles.base, pressed && styles.pressed]}
     >
       <Icon name="chevron-back" size={22} color={colors.text} />
-      <Text weight="medium">Back</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingRight: spacing.sm },
+  base: {
+    width: layout.iconButton,
+    height: layout.iconButton,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pressed: { opacity: 0.6 },
 });

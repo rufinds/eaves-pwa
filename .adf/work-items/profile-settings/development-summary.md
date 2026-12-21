@@ -126,10 +126,55 @@ Added `is_student` to table and view selections, runtime-validated it, and expos
 - `src/utils/filterStudentEvents.test.ts`
 - `.adf/work-items/profile-settings/story-execution-tracker.md`
 
+## Story_006
+
+Updated the shared dark-theme tokens to the Story_006 production values while preserving all existing exported names and types. The card border and radius now use the 12px and white 14% hairline design values, and the shared spacing/radius APIs include the requested scales. Added a focused Jest unit test for semantic colors and scale values.
+
+### Acceptance criteria and tests
+
+- Background, card/secondary surfaces, primary, text, tertiary text, border, success, and error values match the story specification.
+- Existing token names remain available, including `colors`, `avatarColors`, `spacing`, `radius`, `fontSize`, `layout`, and `SpacingStep`.
+- Spacing includes 4, 8, 16, 24, and 32px through `xs`, `sm`, `md`, `lg`, and `xl`; radius includes 4, 8, 12, 16, and 24px through `xs`, `sm`, `md`, `lg`, and `xl`.
+- The card primitive uses the shared hairline and 12px radius.
+- No service, store, database, or dependency behavior changed.
+
+### Files
+
+- `src/theme/tokens.ts`
+- `src/theme/tokens.test.ts`
+- `src/components/primitives/Card.tsx`
+- `.adf/work-items/profile-settings/story-execution-tracker.md`
+
+## Story_007
+
+Redesigned the authenticated Settings screen using existing primitives and tokens. The navigation title is centered as Settings, the shared back control is a round arrow, and the profile hero uses an 80px rounded-square avatar with a red plus badge and inline image feedback. PROFILE and APP sections use uppercase token-colored labels above bordered cards. The avatar action sheet is inline and has no nested Modal.
+
+### Acceptance criteria and tests
+
+- Existing profile loading, name-save, image-save, and preference stores/services remain unchanged.
+- The name card contains only first name, last name, and one Save action; the duplicate read-only details card is removed.
+- The APP card retains the controlled switch, pending text, success feedback, error feedback, and retry action.
+- The switch uses the primary red on-track and white thumb; its persisted value remains unchanged while preference saving is pending.
+- Existing testIDs `take-profile-photo`, `choose-profile-photo`, `profile-first-name`, `profile-last-name`, `save-profile-names`, `show-student-events-switch`, and `retry-student-events-preference` remain available.
+- Manual UI verification is required for native/web action-sheet behavior and visual states.
+
+### Files
+
+- `app/(app)/settings.tsx`
+- `app/(app)/_layout.tsx`
+- `src/components/HeaderBackButton.tsx`
+- `src/components/primitives/Avatar.tsx`
+- `src/components/primitives/Card.tsx`
+- `src/components/primitives/Text.tsx`
+- `src/theme/tokens.ts`
+- `src/theme/tokens.test.ts`
+- `.adf/work-items/profile-settings/story-execution-tracker.md`
+
 ## Verification
 
-Commands were not run as requested. Run these exact commands to verify the Story_005 fix:
+Commands were not run as requested. Run these exact commands to verify Stories_006 and _007:
 
+- `npm test -- --runInBand src/theme/tokens.test.ts`
 - `npm test -- --runInBand src/services/feedService.test.ts src/services/itemMapper.test.ts src/utils/filterStudentEvents.test.ts`
 - `npm run typecheck`
 - `npm run build:web`
