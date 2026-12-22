@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import Constants from 'expo-constants';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { StyledButton } from '@/components/StyledButton';
 import { Avatar, Card, EmptyState, Icon, InputField, Screen, Stack, Text } from '@/components/primitives';
@@ -11,9 +12,11 @@ import { colors, radius, spacing } from '@/theme/tokens';
 /**
  * Displays and edits the signed-in profile while preserving the existing profile workflows.
  * Story_007 renders the profile and preference experience with a web-safe inline image action sheet.
+ * Story_008 adds account details and confirmed logout without changing auth or profile behavior.
  */
 export default function SettingsScreen() {
   const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
   const firstName = useProfileStore((state) => state.firstName);
   const lastName = useProfileStore((state) => state.lastName);
   const profilePictureUrl = useProfileStore((state) => state.profilePictureUrl);
@@ -37,6 +40,9 @@ export default function SettingsScreen() {
   const [editedFirstName, setEditedFirstName] = useState('');
   const [editedLastName, setEditedLastName] = useState('');
   const [isAvatarActionsVisible, setIsAvatarActionsVisible] = useState(false);
+  const [isLogoutConfirmationVisible, setIsLogoutConfirmationVisible] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   useEffect(() => {
     if (user !== null && !isLoaded && !isLoading) void loadProfile(user.id);
@@ -90,6 +96,43 @@ export default function SettingsScreen() {
    */
   function handleStudentEventsChange(value: boolean): void {
     if (user !== null) void saveStudentEvents(user.id, value);
+  }
+
+  /**
+   * Opens the inline logout confirmation and clears any prior attempt's error.
+   * Story_008: requires explicit confirmation before ending the authenticated session.
+   */
+  function handleRequestLogout(): void {
+    setLogoutError(null);
+    setIsLogoutConfirmationVisible(true);
+  }
+
+  /**
+   * Closes the confirmation without invoking logout.
+   * Story_008: cancel leaves the signed-in session and profile store untouched.
+   */
+  function handleCancelLogout(): void {
+    if (isLoggingOut) return;
+    setLogoutError(null);
+    setIsLogoutConfirmationVisible(false);
+  }
+
+  /**
+   * Runs the existing auth-store logout and keeps failures visible for retry.
+   * Story_008: the auth store performs the existing session and profile reset.
+   */
+  async function handleConfirmLogout(): Promise<void> {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    setLogoutError(null);
+    try {
+      await logout();
+    } catch (error) {
+      setLogoutError(
+        error instanceof Error ? error.message : 'Could not log out. Please try again.',
+      );
+      setIsLoggingOut(false);
+    }
   }
 
   return (
@@ -227,6 +270,83 @@ export default function SettingsScreen() {
             </Stack>
           </Card>
         </View>
+
+        <View>
+          <View style={styles.sectionLabel}>
+            <Text size="sm" weight="semibold" color={colors.textMuted} style={styles.sectionLabelText}>ACCOUNT</Text>
+          </View>
+          <Card>
+            <Stack padding="lg" gap="md">
+              <View style={styles.accountRow}>
+                <Icon name="mail-outline" size={20} color={colors.textMuted} />
+                <View style={styles.accountDetails}>
+                  <Text size="sm" tone="muted">Email</Text>
+                  <Text>{user?.email ?? 'Unavailable'}</Text>
+                </View>
+              </View>
+              <View style={styles.accountDivider} />
+              <View style={styles.accountRow}>
+                <Icon name="phone-portrait-outline" size={20} color={colors.textMuted} />
+                <View style={styles.accountDetails}>
+                  <Text size="sm" tone="muted">App version</Text>
+                  <Text>{Constants.expoConfig?.version ?? 'Unavailable'}</Text>
+                </View>
+              </View>
+            </Stack>
+          </Card>
+        </View>
+
+        {!isLogoutConfirmationVisible ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Log out"
+            onPress={handleRequestLogout}
+            style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]}
+            testID="logout-button"
+          >
+            <Icon name="log-out-outline" size={20} color={colors.errorText} />
+            <Text weight="medium" color={colors.errorText}>Log out</Text>
+          </Pressable>
+        ) : (
+          <Card>
+            <Stack padding="lg" gap="md">
+              <Text size="lg" weight="semibold">Log out of Eaves?</Text>
+              {logoutError !== null && <Text tone="error">{logoutError}</Text>}
+              <View style={styles.confirmationActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isLoggingOut}
+                  onPress={() => void handleConfirmLogout()}
+                  style={({ pressed }) => [
+                    styles.confirmationAction,
+                    styles.confirmationLogout,
+                    pressed && styles.pressed,
+                    isLoggingOut && styles.disabled,
+                  ]}
+                  testID="confirm-logout-button"
+                >
+                  <Text weight="semibold" color={colors.errorText}>
+                    {isLoggingOut ? 'Logging out...' : 'Log out'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isLoggingOut}
+                  onPress={handleCancelLogout}
+                  style={({ pressed }) => [
+                    styles.confirmationAction,
+                    styles.confirmationCancel,
+                    pressed && styles.pressed,
+                    isLoggingOut && styles.disabled,
+                  ]}
+                >
+                  <Text weight="semibold">Cancel</Text>
+                </Pressable>
+              </View>
+            </Stack>
+          </Card>
+        )}
+
       </Stack>
     </Screen>
   );
@@ -273,5 +393,53 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  accountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  accountDetails: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  accountDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.hairline,
+  },
+  logoutButton: {
+    width: '100%',
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.hairline,
+    borderRadius: radius.md,
+  },
+  confirmationActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  confirmationAction: {
+    flex: 1,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    borderWidth: 1,
+    borderRadius: radius.md,
+  },
+  confirmationLogout: {
+    borderColor: colors.error,
+  },
+  confirmationCancel: {
+    borderColor: colors.border,
+  },
+  disabled: {
+    opacity: 0.6,
   },
 });

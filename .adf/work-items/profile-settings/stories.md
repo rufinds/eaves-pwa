@@ -270,3 +270,52 @@
 - **Demo Scope:** Open Settings, navigate back with the round arrow, view the profile hero and statuses, invoke and cancel the inline photo action sheet, save profile names, and observe the student-events switch's pending and retryable error states.
 - **Business Value:** Makes key profile and preference actions easier to discover and gives Settings a cohesive, polished presentation without changing existing behavior.
 - **Out of Scope:** New profile or preference capabilities, changes to data flows, additional languages or themes, and native-only nested modal presentation.
+
+### Epic: Settings Account Access
+
+**Purpose:** Make essential signed-in account information visible in Settings and provide a clear, deliberate way to end the session.
+
+**Scope:** Display the authenticated user's email and app version, and provide confirmed logout from Settings while keeping logout behavior in the existing auth flow. Remove the logout action from the home header. No changes to services, stores, database, or dependencies.
+
+**Relevant source requirements:** User request — Story_008 account information and logout behavior.
+
+#### Story_008 - View account details and log out from Settings
+
+- **Epic:** Settings Account Access
+- **Delivery Context:** MVP
+- **Layer Tags:** Front-End
+- **Dependencies:** Story_007
+- **Description:**
+  > As a signed-in user,
+  > I want to see my account details and log out from Settings,
+  > So that I can identify the active account and end my session deliberately.
+- **Deliverables:** An ACCOUNT section with icon rows showing the authenticated user's read-only email and app version from the existing `expo-constants` dependency; a full-width, bordered, quiet danger-toned Log out control with an icon; and an inline confirmation offering “Log out” and “Cancel.” Remove the logout control from the home header, leaving its Settings button. Reuse existing logout and profile-store reset behavior. Keep the `logout-button` testID on the new control and add `confirm-logout-button` to the confirmation action. Update the Cypress spec that clicks the former header logout control to open Settings first.
+- **Business Rules:**
+  - Read the email from the authenticated user; do not make it editable.
+  - Require explicit confirmation before logging out. Cancel leaves the user signed in.
+  - Confirmation invokes the existing logout behavior, resets the profile store as it does today, and takes the user to the login screen.
+  - Use existing UI primitives and design tokens, with English copy and dark theme only. Do not add dependencies or change services, stores, or the database.
+  - The confirmation is inline, not a Modal, and must work on web.
+- **Acceptance Criteria:**
+  - Given a signed-in user opens Settings, then the ACCOUNT section uses the same label and bordered-card style as PROFILE and APP, and shows the authenticated user's email and app version in icon rows.
+  - Given the user has not initiated logout, then Settings shows a full-width bordered Log out control with an icon and quiet danger-toned text or icon styling, not a loud filled button.
+  - Given the user taps Log out, then an inline “Log out of Eaves?” confirmation with Log out and Cancel is shown without a Modal, including on web.
+  - Given the user cancels, then the confirmation closes and the user remains signed in.
+  - Given the user confirms, then existing logout behavior runs, the profile store resets, and the user lands on the login screen.
+  - Given the home screen is shown, then its header has the Settings button and no Log out button.
+  - Given the new logout and confirmation controls are rendered, then their testIDs are `logout-button` and `confirm-logout-button`; all existing Settings-control testIDs remain unchanged.
+  - Given the Cypress spec previously clicked the home-header logout control, then it opens Settings before exercising logout.
+- **Test Scenarios:**
+  - Verify the authenticated email and app version appear in their ACCOUNT icon rows.
+  - Tap Log out and verify the inline confirmation appears on web; cancel and verify the session remains active.
+  - Confirm logout and verify the user reaches login and the existing profile-store reset occurs.
+  - Verify the home header has Settings but no logout action, and verify both new testIDs and all existing Settings-control testIDs.
+  - Update and run the affected Cypress spec to open Settings before interacting with logout.
+- **Regression Suite:** Yes - logout, session transition, and profile-store reset are authentication regressions; Settings rendering and navigation are also regression coverage.
+- **Requirement Traceability:**
+  - User request — Story_008: ACCOUNT section and read-only authenticated email; app version from `expo-constants`; quiet bordered logout control; inline confirmation and cancel/confirm behavior; existing logout and profile-store reset; home-header change; testIDs and Cypress update; UI-only constraints.
+  - Story_001 and Story_007 — existing authenticated Settings route and Settings presentation extended by this capability.
+  - ADR001 — the authenticated session remains the source of user identity; reuse existing auth boundaries without adding services or stores.
+- **Demo Scope:** Open Settings to show the email and app version, start and cancel logout, then confirm logout and show the login screen; also show that the home header has only the Settings action.
+- **Business Value:** Helps users verify which account is active and gives them a discoverable, deliberate logout path without expanding the app's data or auth architecture.
+- **Out of Scope:** Editing account email, changing logout/session implementation, adding auth or profile state, additional account settings, new dependencies, and changes to services, stores, or database.

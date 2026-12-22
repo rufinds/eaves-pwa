@@ -23,10 +23,10 @@ import { filterStudentEvents } from '@/utils/filterStudentEvents';
 /**
  * Displays the authenticated home only after profile preferences have loaded and filters its event lists.
  * Story_001 gates event loading; Story_005 applies preference changes without refetching.
+ * Story_008 leaves logout available from Settings rather than the home header.
  */
 export default function HomeScreen() {
   const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
   const items = useItemStore((state) => state.items);
   const isLoading = useItemStore((state) => state.isLoading);
   const error = useItemStore((state) => state.error);
@@ -113,7 +113,6 @@ export default function HomeScreen() {
           <HomeHeader
             greeting={greeting}
             subGreeting={subGreeting}
-            onLogout={() => void logout()}
             onSettings={() => router.push('/settings')}
           />
         </Stack>

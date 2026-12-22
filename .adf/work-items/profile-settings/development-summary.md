@@ -173,12 +173,35 @@ Redesigned the authenticated Settings screen using existing primitives and token
 - `.adf/work-items/profile-settings/story-execution-tracker.md`
 - `.adf/work-items/profile-settings/development-summary.md`
 
+## Story_008
+
+Added authenticated account details and a quiet, bordered logout control to Settings. Logout now requires an inline confirmation; cancellation keeps the session active, and confirmation reuses the existing auth-store behavior to clear the profile and redirect to login. Removed logout from the home header, leaving its Settings action.
+
+### Acceptance criteria and tests
+
+- The ACCOUNT card displays the signed-in user's read-only email and the Expo app version from `expo-constants`.
+- The Settings logout control uses `logout-button`; the inline confirmation includes the `confirm-logout-button` control and an explicit Cancel action.
+- Failed logout attempts remain visible in the confirmation and can be retried. The auth and profile stores/services are unchanged.
+- The home header exposes Settings without a logout action.
+- The Cypress login flow now opens Settings before exercising logout, verifies cancellation preserves the Settings session, and confirms the redirect to login. No pre-existing Cypress step clicked the former home-header logout control.
+- Cypress, typecheck, and build validation were not run as requested.
+
+### Files
+
+- `app/(app)/settings.tsx`
+- `app/(app)/index.tsx`
+- `src/components/home/HomeHeader.tsx`
+- `cypress/e2e/login.cy.ts`
+- `.adf/work-items/profile-settings/story-execution-tracker.md`
+- `.adf/work-items/profile-settings/development-summary.md`
+
 ## Verification
 
 Commands were not run as requested. Run these exact commands to verify the change:
 
 - `npm run typecheck`
 - `npm run build:web`
-- `eas build -p android --profile preview`
+- In one terminal, start the web app with `npm run web`.
+- In a second terminal, run `npm run cypress:run -- --spec cypress/e2e/login.cy.ts`.
 
-After installing the Android preview build, manually verify details and Settings show the native back arrow without a title next to it. On web, verify the custom back button still returns to home when there is no navigation history.
+Before running Cypress, replace the sample test credentials in `cypress/e2e/login.cy.ts` with a valid Supabase test account.

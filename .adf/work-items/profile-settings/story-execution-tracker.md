@@ -7,3 +7,4 @@
 | 5 | Story_005 | Filter all event lists by the student preference | Student Event Preference | Done - regression fix added; validation pending |
 | 6 | Story_006 | Align design tokens with the production look | Profile Settings Experience Polish | Done |
 | 7 | Story_007 | Redesign the Settings screen | Profile Settings Experience Polish | Done - native Android back-button fix added; validation pending |
+| 8 | Story_008 | View account details and log out from Settings | Settings Account Access | Done - implementation complete; validation pending |
