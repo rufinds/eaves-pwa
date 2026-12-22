@@ -197,7 +197,7 @@
 
 **Scope:** Update existing design-token values and redesign only the Settings screen presentation. Existing profile, image, and preference behavior remains in place; no service, store, or database changes are included.
 
-**Relevant source requirements:** Analysis — Use the existing design system in `src/theme` and `src/components`; this work item's requested Story_006 and Story_007 UI/UX requirements.
+**Relevant source requirements:** Analysis — Use the existing design system in `src/theme` and `src/components`; this work item's requested Story_006, Story_007, and Story_009 UI/UX requirements.
 
 #### Story_006 - Align design tokens with the production look
 
@@ -270,6 +270,53 @@
 - **Demo Scope:** Open Settings, navigate back with the round arrow, view the profile hero and statuses, invoke and cancel the inline photo action sheet, save profile names, and observe the student-events switch's pending and retryable error states.
 - **Business Value:** Makes key profile and preference actions easier to discover and gives Settings a cohesive, polished presentation without changing existing behavior.
 - **Out of Scope:** New profile or preference capabilities, changes to data flows, additional languages or themes, and native-only nested modal presentation.
+
+#### Story_009 - Polish Settings rows, feedback, and brand colors
+
+- **Epic:** Profile Settings Experience Polish
+- **Delivery Context:** MVP
+- **Layer Tags:** Front-End
+- **Dependencies:** Story_006, Story_007, Story_008
+- **Description:**
+  > As a signed-in user,
+  > I want Settings to use compact, consistent rows and clear status feedback with the Eaves brand colors,
+  > So that I can scan account details and settings and understand the result of my actions.
+- **Deliverables:** Refine the existing Settings UI only. Keep every existing token name and API, including `colors.primaryLight` unchanged, and add `colors.primaryDark` as the sole new token. Set `colors.primary` to `#8B0000`, `colors.primaryDark` to `#6B0000`, and `colors.primaryText` and `colors.errorText` to `#E05555`. Set `colors.accent` to `#1B5E20` for non-text accents such as the genre Tag border, `colors.success` to `#1B5E20` for Badge fills and other intended green fills, and `colors.accentText` to `#3FA544` for success and Tag text/icons. Keep green text on dark surfaces at a minimum 4.5:1 contrast against `#141414`. Update `src/theme/tokens.test.ts` expectations for these values and assert that `colors.primaryLight` is unchanged. Add a reusable list-row primitive with an icon and label on the left, optional right-side value/control, and optional hairline separator; use it for the ACCOUNT email and app-version rows (right-aligned, truncated when long) and the APP student-events switch row. Put Log out in its own bordered card as a compact row with danger-toned icon and text; preserve the existing inline confirmation behavior. Present the avatar choices in a screen-bottom inline overlay with dimmed backdrop, icon-and-label rows for Take photo and Choose from library, and a separate Cancel row; do not use a Modal, and keep it working on web. Render existing saving, success, and error messages through one compact inline status component with a small icon and semantic color. Disable Save names unless either edited name, after trimming whitespace, differs from its stored value; use the compact button size. Apply consistent section spacing, label styling, and card padding. Preserve all existing Settings testIDs and behavior.
+- **Business Rules:**
+  - This is a presentation-only change: do not modify services, stores, or the database, and do not add dependencies.
+  - Preserve all existing token exports and APIs, including the current `colors.primaryLight` value; add only the requested `colors.primaryDark` token.
+  - Use `colors.accentText` for green text and icons on dark surfaces; use `colors.accent` for the genre Tag border and `colors.success` for green fills such as the success Badge. Do not use the darker green fill value for text.
+  - Determine whether names have changed by comparing the trimmed edited values to the corresponding stored names.
+  - Keep all copy in English and the interface dark-theme-only.
+  - Preserve the existing logout confirmation, image selection, name saving, and student-event preference behavior.
+  - Preserve every existing Settings testID, including `take-profile-photo`, `choose-profile-photo`, `profile-first-name`, `profile-last-name`, `save-profile-names`, `show-student-events-switch`, `retry-student-events-preference`, `logout-button`, and `confirm-logout-button`.
+- **Acceptance Criteria:**
+  - Given the existing token exports are inspected, then `colors.primary` is `#8B0000`, the new `colors.primaryDark` is `#6B0000`, and `colors.primaryLight` remains `#B01212`; `colors.primaryText` and `colors.errorText` are `#E05555`.
+  - Given green styling is inspected, then `colors.success` is `#1B5E20` for Badge fills, `colors.accent` is `#1B5E20` for non-text accents including the genre Tag border, and `colors.accentText` is `#3FA544` for success and Tag text/icons. Green text on `#141414` has contrast of at least 4.5:1.
+  - Given `src/theme/tokens.test.ts` and the existing unit-test suite are run, then their expectations cover the new and changed values, verify `colors.primaryLight` remains `#B01212`, and all tests pass.
+  - Given the ACCOUNT and APP cards are inspected, then they use the same compact row primitive: icon and label on the left, email/app version value or student-events switch on the right, and optional hairline separators. Long account values truncate instead of displacing the row layout.
+  - Given the user taps Log out, then a danger-toned icon and label appear in their own bordered card, and the existing inline confirmation still supports cancel and confirm without changing logout behavior.
+  - Given the user opens avatar actions, then an inline overlay is anchored at the bottom of Settings over a dimmed backdrop, shows icon-and-label rows for Take photo and Choose from library plus a separate Cancel row, and works on web without opening a Modal.
+  - Given an existing save or logout operation is pending, succeeds, or fails, then its status is shown in the same compact inline component with a small icon and the appropriate semantic color; existing retry and confirmation behavior remains available.
+  - Given the trimmed edited names match their stored values, then Save names is disabled; when either trimmed name differs, it becomes available, uses the compact button size, and retains its existing save behavior.
+  - Given Settings is inspected, then section spacing, section-label styling, and card padding are consistent, and every existing Settings testID listed above remains unchanged.
+  - Given the presentation changes are complete, then the UI remains English-only and dark-theme-only, with no service, store, database, or dependency changes.
+- **Test Scenarios:**
+  - Inspect token values and run `src/theme/tokens.test.ts` with the existing unit-test suite, including the `colors.primaryLight` expectation of `#B01212` and the green text contrast requirement.
+  - Inspect ACCOUNT and APP rows at normal and long email/version lengths; confirm right-side values truncate and the switch remains aligned.
+  - Open and dismiss the avatar action sheet on web, and verify both source rows invoke the existing image-selection flows.
+  - Verify each existing operation's pending, success, and error feedback uses the compact status presentation; verify logout confirmation and preference retry remain functional.
+  - Verify Save names is disabled when trimmed edited names match stored values (including whitespace-only edits), enabled when either trimmed name differs, and retains the `save-profile-names` testID.
+  - Inspect section rhythm, label styles, card padding, dark-theme colors, and all existing Settings testIDs.
+- **Regression Suite:** Yes - shared token changes affect existing screens, and the Settings rows, name saving, image actions, preference switch, and logout must retain their current behavior.
+- **Requirement Traceability:**
+  - User request — Story_009 items 1–7: token values and mapping, green usage and contrast, compact shared rows, logout card and confirmation, bottom inline avatar action sheet, compact status component, trimmed changed-name-only save button, consistent vertical rhythm, UI-only scope, existing testIDs and tests.
+  - Story_006 — existing shared token names and APIs.
+  - Story_007 and Story_008 — existing Settings presentation, image actions, account details, and logout behavior.
+  - Architecture — Component Boundaries: reuse shared UI primitives and design tokens; no service, state, or data-layer changes.
+- **Demo Scope:** Show the compact ACCOUNT and APP rows, truncated account value, avatar action sheet on web, danger-toned logout card with working inline confirmation, compact status feedback, and Save names enabled only after a name changes.
+- **Business Value:** Makes Settings faster to scan and its feedback easier to understand while preserving the existing profile and account workflows.
+- **Out of Scope:** Service, store, database, authentication, and preference-flow changes; new dependencies; new token exports; additional languages or themes; and changes to existing testIDs.
 
 ### Epic: Settings Account Access
 
