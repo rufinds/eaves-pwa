@@ -157,6 +157,8 @@ Redesigned the authenticated Settings screen using existing primitives and token
 - The switch uses the primary red on-track and white thumb; its persisted value remains unchanged while preference saving is pending.
 - Existing testIDs `take-profile-photo`, `choose-profile-photo`, `profile-first-name`, `profile-last-name`, `save-profile-names`, `show-student-events-switch`, and `retry-student-events-preference` remain available.
 - Manual UI verification is required for native/web action-sheet behavior and visual states.
+- On web, the custom round back button remains in the header and retains its fallback to home when there is no history. On native, details and settings use the native back arrow with minimal display mode; the existing theme-token header tint remains in effect. This avoids the non-functional custom `Pressable` in Android native-stack headers under the new architecture.
+- No dependencies or profile/settings behavior changed. Native and web UI verification remains pending.
 
 ### Files
 
@@ -169,12 +171,14 @@ Redesigned the authenticated Settings screen using existing primitives and token
 - `src/theme/tokens.ts`
 - `src/theme/tokens.test.ts`
 - `.adf/work-items/profile-settings/story-execution-tracker.md`
+- `.adf/work-items/profile-settings/development-summary.md`
 
 ## Verification
 
-Commands were not run as requested. Run these exact commands to verify Stories_006 and _007:
+Commands were not run as requested. Run these exact commands to verify the change:
 
-- `npm test -- --runInBand src/theme/tokens.test.ts`
-- `npm test -- --runInBand src/services/feedService.test.ts src/services/itemMapper.test.ts src/utils/filterStudentEvents.test.ts`
 - `npm run typecheck`
 - `npm run build:web`
+- `eas build -p android --profile preview`
+
+After installing the Android preview build, manually verify details and Settings show the native back arrow without a title next to it. On web, verify the custom back button still returns to home when there is no navigation history.

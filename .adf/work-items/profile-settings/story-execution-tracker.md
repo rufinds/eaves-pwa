@@ -6,4 +6,4 @@
 | 4 | Story_004 | Save the show-student-events preference | Student Event Preference | Done |
 | 5 | Story_005 | Filter all event lists by the student preference | Student Event Preference | Done - regression fix added; validation pending |
 | 6 | Story_006 | Align design tokens with the production look | Profile Settings Experience Polish | Done |
-| 7 | Story_007 | Redesign the Settings screen | Profile Settings Experience Polish | Done |
+| 7 | Story_007 | Redesign the Settings screen | Profile Settings Experience Polish | Done - native Android back-button fix added; validation pending |
