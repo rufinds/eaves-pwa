@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.glassChip,
   },
   genre: { borderColor: colors.accent, borderRadius: radius.full },
-  type: { borderColor: colors.primary, borderRadius: radius.sm },
+  type: { borderColor: colors.primaryText, borderRadius: radius.sm },
   xs: { paddingHorizontal: spacing.sm, paddingVertical: 2 },
   sm: { paddingHorizontal: spacing.sm + 2, paddingVertical: 3 },
   removeButton: { marginLeft: spacing.xs },

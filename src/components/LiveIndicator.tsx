@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs + 2,
     paddingVertical: 2,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: colors.primaryText,
   },
   pillDot: { width: 5, height: 5, borderRadius: radius.full, backgroundColor: colors.primary },
   pillText: { fontSize: fontSize.xs, fontWeight: '700', color: colors.primaryText, letterSpacing: 0.8 },

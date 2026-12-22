@@ -32,6 +32,35 @@ describe('Login screen', () => {
       cy.contains(config.expo.version).should('be.visible');
     });
 
+    // Story_009: trimmed names control saving, and photo choices remain inline and dismissible.
+    cy.get('[data-testid="profile-first-name"]').invoke('val').then((value) => {
+      const currentName = String(value ?? '');
+      cy.get('[data-testid="profile-first-name"]')
+        .clear()
+        .type(` ${currentName.trim()} `);
+      cy.get('[data-testid="save-profile-names"]')
+        .should('have.attr', 'aria-disabled', 'true');
+
+      cy.get('[data-testid="profile-first-name"]')
+        .clear()
+        .type(`${currentName.trim()} changed`);
+      cy.get('[data-testid="save-profile-names"]')
+        .should('not.have.attr', 'aria-disabled', 'true');
+
+      cy.get('[data-testid="profile-first-name"]').clear();
+      if (currentName.length > 0) {
+        cy.get('[data-testid="profile-first-name"]').type(currentName);
+      }
+      cy.get('[data-testid="save-profile-names"]')
+        .should('have.attr', 'aria-disabled', 'true');
+    });
+
+    cy.get('[aria-label="Change profile photo"]').click();
+    cy.get('[data-testid="take-profile-photo"]').should('be.visible');
+    cy.get('[data-testid="choose-profile-photo"]').should('be.visible');
+    cy.contains('Cancel').click();
+    cy.get('[data-testid="take-profile-photo"]').should('not.exist');
+
     cy.get('[data-testid="logout-button"]').click();
     cy.contains('Log out of Eaves?').should('be.visible');
     cy.contains('Cancel').click();

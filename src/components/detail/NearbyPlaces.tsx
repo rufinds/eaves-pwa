@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  tabActive: { borderColor: colors.primary, backgroundColor: 'rgba(154, 10, 10, 0.1)' },
+  tabActive: { borderColor: colors.primaryText, backgroundColor: 'rgba(154, 10, 10, 0.1)' },
   tabLabel: { fontSize: fontSize.xs, fontWeight: '500', color: colors.textMuted },
   tabLabelActive: { color: colors.primaryText, fontWeight: '700' },
   badge: { backgroundColor: colors.background, borderRadius: radius.full, paddingHorizontal: 5, paddingVertical: 1, minWidth: 16, alignItems: 'center' },

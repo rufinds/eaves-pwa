@@ -195,13 +195,57 @@ Added authenticated account details and a quiet, bordered logout control to Sett
 - `.adf/work-items/profile-settings/story-execution-tracker.md`
 - `.adf/work-items/profile-settings/development-summary.md`
 
+## Story_009
+
+Polished the Settings presentation without changing services, stores, database behavior, dependencies, or existing testIDs. Added compact shared rows and status feedback, a dimmed bottom-anchored inline photo-choice overlay, a bordered logout card, and a compact Save names action disabled until trimmed values differ from stored names.
+
+### Token usage and contrast review
+
+- `colors.primary` remains on primary filled buttons, the Settings avatar badge and student-events switch track, section headers, live/pulsing indicators, and RSVP accent bars. Their white foregrounds on primary fills retain strong contrast. Border and thin-indicator usages were moved to `colors.primaryText` to keep outlines visible on dark surfaces: outline buttons, type Tags, active EventTabs, active NearbyPlaces tabs, live lineup borders, and LiveIndicator pills.
+- `colors.primaryText` is used for urgent metadata and event-row text, card/friend text, Tonight headings, active detail tabs and nearby-place labels, retry text, RSVP status/actions, social-proof icons, spinner defaults, type Tag text, primary Text tone, button outlines, and the red text/icons used for Settings errors/logout.
+- `colors.errorText` is used by Settings logout and confirmation, LiveIndicator error tags, RSVP errors, error Text tone, and compact error feedback.
+- `colors.accent` is used only for the genre Tag outline; it remains a non-text accent as required.
+- `colors.accentText` is used for success text/icons in OrganizerSection, SocialProof, RSVP status/actions, genre Tag text, success Text tone, and compact success feedback. The contrast test verifies at least 4.5:1 against `colors.surface` (`#141414`).
+- `colors.success` is used for the success Badge fill. Its default text remains readable on the changed green fill; the contrast test covers it.
+- The token tests assert every changed value, the new `colors.primaryDark`, unchanged `colors.primaryLight` (`#B01212`), and relevant foreground/background contrast.
+
+### Acceptance criteria and tests
+
+- Added the reusable `SettingsRow` for ACCOUNT values and the APP switch, with right-side truncation and optional separators.
+- Reused `InlineStatus` for compact saving, success, and error messages while retaining retry and logout confirmation behavior.
+- Kept the photo action sheet inline, dimmed, screen-bottom anchored, and dismissible on web; existing photo-choice testIDs are unchanged.
+- Added compact/disabled support to `StyledButton`; Save names compares trimmed edits to trimmed stored values and is disabled when unchanged. Enter-to-save is also gated when there are no changes.
+- Updated the Cypress login flow to check trimmed-name gating and open/dismiss the photo choices, while retaining the account/logout assertions.
+- No services, stores, database, dependencies, or existing Settings testIDs were changed.
+- Tests and builds were not run as requested.
+
+### Files
+
+- `app/(app)/settings.tsx`
+- `cypress/e2e/login.cy.ts`
+- `src/components/StyledButton.tsx`
+- `src/components/LiveIndicator.tsx`
+- `src/components/detail/EventTabs.tsx`
+- `src/components/detail/LineupSlotCard.tsx`
+- `src/components/detail/NearbyPlaces.tsx`
+- `src/components/primitives/InlineStatus.tsx`
+- `src/components/primitives/SettingsRow.tsx`
+- `src/components/primitives/Tag.tsx`
+- `src/components/primitives/index.ts`
+- `src/theme/tokens.ts`
+- `src/theme/tokens.test.ts`
+- `.adf/work-items/profile-settings/story-execution-tracker.md`
+- `.adf/work-items/profile-settings/development-summary.md`
+
 ## Verification
 
-Commands were not run as requested. Run these exact commands to verify the change:
+Commands were not run as requested. Run these exact commands to validate Story_009 and the existing suite:
 
+- `npm test -- --runInBand src/theme/tokens.test.ts`
+- `npm test -- --runInBand`
 - `npm run typecheck`
 - `npm run build:web`
 - In one terminal, start the web app with `npm run web`.
 - In a second terminal, run `npm run cypress:run -- --spec cypress/e2e/login.cy.ts`.
 
-Before running Cypress, replace the sample test credentials in `cypress/e2e/login.cy.ts` with a valid Supabase test account.
+Before running Cypress, replace the sample credentials in `cypress/e2e/login.cy.ts` with a valid Supabase test account.

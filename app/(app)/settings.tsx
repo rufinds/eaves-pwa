@@ -1,9 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import Constants from 'expo-constants';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { StyledButton } from '@/components/StyledButton';
-import { Avatar, Card, EmptyState, Icon, InputField, Screen, Stack, Text } from '@/components/primitives';
+import {
+  Avatar,
+  Card,
+  EmptyState,
+  Icon,
+  InlineStatus,
+  InputField,
+  Screen,
+  SettingsRow,
+  Stack,
+  Text,
+} from '@/components/primitives';
 import type { ProfileImageSource } from '@/services/profileService';
 import { useAuthStore } from '@/state/useAuthStore';
 import { useProfileStore } from '@/state/useProfileStore';
@@ -13,6 +24,7 @@ import { colors, radius, spacing } from '@/theme/tokens';
  * Displays and edits the signed-in profile while preserving the existing profile workflows.
  * Story_007 renders the profile and preference experience with a web-safe inline image action sheet.
  * Story_008 adds account details and confirmed logout without changing auth or profile behavior.
+ * Story_009 standardizes Settings rows and feedback while preserving existing actions.
  */
 export default function SettingsScreen() {
   const user = useAuthStore((state) => state.user);
@@ -80,10 +92,13 @@ export default function SettingsScreen() {
   if (!isLoaded) return <LoadingScreen />;
 
   const displayName = [firstName, lastName].filter((name): name is string => name !== null).join(' ');
+  const hasNameChanges =
+    editedFirstName.trim() !== (firstName ?? '').trim() ||
+    editedLastName.trim() !== (lastName ?? '').trim();
 
   /**
-   * Starts the camera or library flow for the authenticated account.
-   * Story_003: permission feedback is rendered inline through profileImageError.
+   * Starts the selected camera or library flow for the authenticated account.
+   * Story_003 handles permission feedback; Story_009 presents these choices in a bottom overlay.
    */
   function handleProfileImageSelection(source: ProfileImageSource): void {
     setIsAvatarActionsVisible(false);
@@ -136,223 +151,305 @@ export default function SettingsScreen() {
   }
 
   return (
-    <Screen>
-      <Stack gap="lg">
-        <Card>
-          <Stack padding="lg" gap="md" align="center">
+    <Screen scrollable={false}>
+      <View style={styles.screenLayout}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+          <Stack gap="md">
+            <Card>
+              <Stack padding="md" gap="md" align="center">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Change profile photo"
+                  onPress={() => setIsAvatarActionsVisible((visible) => !visible)}
+                  style={({ pressed }) => [styles.avatarAction, pressed && styles.pressed]}
+                >
+                  <Avatar
+                    uri={profilePictureUrl ?? undefined}
+                    name={displayName || undefined}
+                    size="lg"
+                    shape="square"
+                  />
+                  <View style={styles.plusBadge}>
+                    <Text size="lg" weight="bold" color={colors.white}>+</Text>
+                  </View>
+                </Pressable>
+                <Text size="xl" weight="bold" align="center">
+                  {displayName || 'Name not set'}
+                </Text>
+                {isSavingProfileImage && (
+                  <InlineStatus tone="saving" message="Saving profile photo..." />
+                )}
+                {profileImageError !== null && (
+                  <InlineStatus tone="error" message={profileImageError} />
+                )}
+                {profileImageSuccess && (
+                  <InlineStatus tone="success" message="Profile photo saved successfully." />
+                )}
+              </Stack>
+            </Card>
+
+            <View>
+              <View style={styles.sectionLabel}>
+                <Text
+                  size="sm"
+                  weight="semibold"
+                  color={colors.textMuted}
+                  style={styles.sectionLabelText}
+                >
+                  PROFILE
+                </Text>
+              </View>
+              <Card>
+                <Stack padding="md" gap="md">
+                  <InputField
+                    label="First name"
+                    value={editedFirstName}
+                    onChangeText={setEditedFirstName}
+                    placeholder="First name"
+                    testID="profile-first-name"
+                  />
+                  <InputField
+                    label="Last name"
+                    value={editedLastName}
+                    onChangeText={setEditedLastName}
+                    placeholder="Last name"
+                    testID="profile-last-name"
+                    onSubmitEditing={() => {
+                      if (user !== null && hasNameChanges) {
+                        void saveNames(user.id, editedFirstName, editedLastName);
+                      }
+                    }}
+                  />
+                  <StyledButton
+                    label="Save names"
+                    onPress={() => {
+                      if (user !== null) void saveNames(user.id, editedFirstName, editedLastName);
+                    }}
+                    isLoading={isSavingNames}
+                    disabled={!hasNameChanges}
+                    size="compact"
+                    testID="save-profile-names"
+                  />
+                  {isSavingNames && <InlineStatus tone="saving" message="Saving names..." />}
+                  {nameSaveError !== null && (
+                    <InlineStatus tone="error" message={nameSaveError} />
+                  )}
+                  {nameSaveSuccess && !hasNameChanges && (
+                    <InlineStatus tone="success" message="Names saved successfully." />
+                  )}
+                </Stack>
+              </Card>
+            </View>
+
+            <View>
+              <View style={styles.sectionLabel}>
+                <Text
+                  size="sm"
+                  weight="semibold"
+                  color={colors.textMuted}
+                  style={styles.sectionLabelText}
+                >
+                  APP
+                </Text>
+              </View>
+              <Card>
+                <Stack padding="md" gap="sm">
+                  <SettingsRow
+                    icon="school-outline"
+                    label="Show student events"
+                    right={
+                      <Switch
+                        accessibilityLabel="Show student events"
+                        value={showStudentEvents}
+                        onValueChange={handleStudentEventsChange}
+                        disabled={isSavingStudentEvents}
+                        trackColor={{ false: colors.border, true: colors.primary }}
+                        thumbColor={colors.white}
+                        testID="show-student-events-switch"
+                      />
+                    }
+                  />
+                  {isSavingStudentEvents && (
+                    <InlineStatus tone="saving" message="Saving preference..." />
+                  )}
+                  {studentEventsSaveSuccess && (
+                    <InlineStatus tone="success" message="Student-event preference saved." />
+                  )}
+                  {studentEventsSaveError !== null && (
+                    <>
+                      <InlineStatus tone="error" message={studentEventsSaveError} />
+                      <StyledButton
+                        label="Retry"
+                        onPress={() => handleStudentEventsChange(!showStudentEvents)}
+                        variant="secondary"
+                        testID="retry-student-events-preference"
+                      />
+                    </>
+                  )}
+                </Stack>
+              </Card>
+            </View>
+
+            <View>
+              <View style={styles.sectionLabel}>
+                <Text
+                  size="sm"
+                  weight="semibold"
+                  color={colors.textMuted}
+                  style={styles.sectionLabelText}
+                >
+                  ACCOUNT
+                </Text>
+              </View>
+              <Card>
+                <Stack padding="md">
+                  <SettingsRow
+                    icon="mail-outline"
+                    label="Email"
+                    right={
+                      <Text size="sm" align="right" numberOfLines={1} style={styles.rowValue}>
+                        {user?.email ?? 'Unavailable'}
+                      </Text>
+                    }
+                    showDivider
+                  />
+                  <SettingsRow
+                    icon="phone-portrait-outline"
+                    label="App version"
+                    right={
+                      <Text size="sm" align="right" numberOfLines={1} style={styles.rowValue}>
+                        {Constants.expoConfig?.version ?? 'Unavailable'}
+                      </Text>
+                    }
+                  />
+                </Stack>
+              </Card>
+            </View>
+
+            {!isLogoutConfirmationVisible ? (
+              <Card>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Log out"
+                  onPress={handleRequestLogout}
+                  style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]}
+                  testID="logout-button"
+                >
+                  <Icon name="log-out-outline" size={20} color={colors.errorText} />
+                  <Text weight="medium" color={colors.errorText}>Log out</Text>
+                </Pressable>
+              </Card>
+            ) : (
+              <Card>
+                <Stack padding="md" gap="md">
+                  <Text size="lg" weight="semibold">Log out of Eaves?</Text>
+                  {logoutError !== null && (
+                    <InlineStatus tone="error" message={logoutError} />
+                  )}
+                  <View style={styles.confirmationActions}>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={isLoggingOut}
+                      onPress={() => void handleConfirmLogout()}
+                      style={({ pressed }) => [
+                        styles.confirmationAction,
+                        styles.confirmationLogout,
+                        pressed && styles.pressed,
+                        isLoggingOut && styles.disabled,
+                      ]}
+                      testID="confirm-logout-button"
+                    >
+                      <Text weight="semibold" color={colors.errorText}>
+                        {isLoggingOut ? 'Logging out...' : 'Log out'}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={isLoggingOut}
+                      onPress={handleCancelLogout}
+                      style={({ pressed }) => [
+                        styles.confirmationAction,
+                        styles.confirmationCancel,
+                        pressed && styles.pressed,
+                        isLoggingOut && styles.disabled,
+                      ]}
+                    >
+                      <Text weight="semibold">Cancel</Text>
+                    </Pressable>
+                  </View>
+                </Stack>
+              </Card>
+            )}
+
+          </Stack>
+        </ScrollView>
+        {isAvatarActionsVisible && (
+          <View style={styles.actionOverlay}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Change profile photo"
-              onPress={() => setIsAvatarActionsVisible((visible) => !visible)}
-              style={({ pressed }) => [styles.avatarAction, pressed && styles.pressed]}
-            >
-              <Avatar
-                uri={profilePictureUrl ?? undefined}
-                name={displayName || undefined}
-                size="lg"
-                shape="square"
-              />
-              <View style={styles.plusBadge}>
-                <Text size="lg" weight="bold" color={colors.white}>+</Text>
-              </View>
-            </Pressable>
-            <Text size="xl" weight="bold" align="center">
-              {displayName || 'Name not set'}
-            </Text>
-            {isSavingProfileImage && <Text tone="muted">Saving profile photo...</Text>}
-            {profileImageError !== null && <Text tone="error">{profileImageError}</Text>}
-            {profileImageSuccess && (
-              <Text tone="success">Profile photo saved successfully.</Text>
-            )}
-            {isAvatarActionsVisible && (
-              <View style={styles.actionSheet}>
-                <StyledButton
-                  label="Take photo"
-                  onPress={() => handleProfileImageSelection('camera')}
-                  isLoading={isSavingProfileImage}
-                  variant="secondary"
-                  testID="take-profile-photo"
-                />
-                <StyledButton
-                  label="Choose from library"
-                  onPress={() => handleProfileImageSelection('library')}
-                  isLoading={isSavingProfileImage}
-                  variant="secondary"
-                  testID="choose-profile-photo"
-                />
-                <StyledButton
-                  label="Cancel"
-                  onPress={() => setIsAvatarActionsVisible(false)}
-                  variant="secondary"
-                />
-              </View>
-            )}
-          </Stack>
-        </Card>
-
-        <View>
-          <View style={styles.sectionLabel}>
-            <Text size="sm" weight="semibold" color={colors.textMuted} style={styles.sectionLabelText}>PROFILE</Text>
+              accessibilityLabel="Close photo options"
+              onPress={() => setIsAvatarActionsVisible(false)}
+              style={[StyleSheet.absoluteFillObject, styles.backdrop]}
+            />
+            <View style={styles.actionSheet}>
+              <Pressable
+                accessibilityRole="button"
+                disabled={isSavingProfileImage}
+                onPress={() => handleProfileImageSelection('camera')}
+                style={({ pressed }) => [
+                  styles.sheetAction,
+                  pressed && styles.pressed,
+                  isSavingProfileImage && styles.disabled,
+                ]}
+                testID="take-profile-photo"
+              >
+                <Icon name="camera-outline" size={20} color={colors.text} />
+                <Text weight="medium">Take photo</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={isSavingProfileImage}
+                onPress={() => handleProfileImageSelection('library')}
+                style={({ pressed }) => [
+                  styles.sheetAction,
+                  pressed && styles.pressed,
+                  isSavingProfileImage && styles.disabled,
+                ]}
+                testID="choose-profile-photo"
+              >
+                <Icon name="images-outline" size={20} color={colors.text} />
+                <Text weight="medium">Choose from library</Text>
+              </Pressable>
+              <View style={styles.sheetDivider} />
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setIsAvatarActionsVisible(false)}
+                style={({ pressed }) => [
+                  styles.sheetAction,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Icon name="close-outline" size={20} color={colors.textMuted} />
+                <Text weight="medium" color={colors.textMuted}>Cancel</Text>
+              </Pressable>
+            </View>
           </View>
-          <Card>
-            <Stack padding="lg" gap="md">
-              <InputField
-                label="First name"
-                value={editedFirstName}
-                onChangeText={setEditedFirstName}
-                placeholder="First name"
-                testID="profile-first-name"
-              />
-              <InputField
-                label="Last name"
-                value={editedLastName}
-                onChangeText={setEditedLastName}
-                placeholder="Last name"
-                testID="profile-last-name"
-                onSubmitEditing={() => {
-                  if (user !== null) void saveNames(user.id, editedFirstName, editedLastName);
-                }}
-              />
-              <StyledButton
-                label="Save names"
-                onPress={() => {
-                  if (user !== null) void saveNames(user.id, editedFirstName, editedLastName);
-                }}
-                isLoading={isSavingNames}
-                testID="save-profile-names"
-              />
-              {nameSaveError !== null && <Text tone="error">{nameSaveError}</Text>}
-              {nameSaveSuccess &&
-                editedFirstName === firstName &&
-                editedLastName === lastName && (
-                  <Text tone="success">Names saved successfully.</Text>
-                )}
-            </Stack>
-          </Card>
-        </View>
-
-        <View>
-          <View style={styles.sectionLabel}>
-            <Text size="sm" weight="semibold" color={colors.textMuted} style={styles.sectionLabelText}>APP</Text>
-          </View>
-          <Card>
-            <Stack padding="lg" gap="md">
-              <View style={styles.preferenceRow}>
-                <View style={styles.preferenceLabel}>
-                  <Icon name="school-outline" size={20} color={colors.textMuted} />
-                  <Text weight="medium">Show student events</Text>
-                </View>
-                <Switch
-                  accessibilityLabel="Show student events"
-                  value={showStudentEvents}
-                  onValueChange={handleStudentEventsChange}
-                  disabled={isSavingStudentEvents}
-                  trackColor={{ false: colors.border, true: colors.primary }}
-                  thumbColor={colors.white}
-                  testID="show-student-events-switch"
-                />
-              </View>
-              {isSavingStudentEvents && <Text tone="muted">Saving preference...</Text>}
-              {studentEventsSaveSuccess && (
-                <Text tone="success">Student-event preference saved.</Text>
-              )}
-              {studentEventsSaveError !== null && (
-                <>
-                  <Text tone="error">{studentEventsSaveError}</Text>
-                  <StyledButton
-                    label="Retry"
-                    onPress={() => handleStudentEventsChange(!showStudentEvents)}
-                    variant="secondary"
-                    testID="retry-student-events-preference"
-                  />
-                </>
-              )}
-            </Stack>
-          </Card>
-        </View>
-
-        <View>
-          <View style={styles.sectionLabel}>
-            <Text size="sm" weight="semibold" color={colors.textMuted} style={styles.sectionLabelText}>ACCOUNT</Text>
-          </View>
-          <Card>
-            <Stack padding="lg" gap="md">
-              <View style={styles.accountRow}>
-                <Icon name="mail-outline" size={20} color={colors.textMuted} />
-                <View style={styles.accountDetails}>
-                  <Text size="sm" tone="muted">Email</Text>
-                  <Text>{user?.email ?? 'Unavailable'}</Text>
-                </View>
-              </View>
-              <View style={styles.accountDivider} />
-              <View style={styles.accountRow}>
-                <Icon name="phone-portrait-outline" size={20} color={colors.textMuted} />
-                <View style={styles.accountDetails}>
-                  <Text size="sm" tone="muted">App version</Text>
-                  <Text>{Constants.expoConfig?.version ?? 'Unavailable'}</Text>
-                </View>
-              </View>
-            </Stack>
-          </Card>
-        </View>
-
-        {!isLogoutConfirmationVisible ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Log out"
-            onPress={handleRequestLogout}
-            style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]}
-            testID="logout-button"
-          >
-            <Icon name="log-out-outline" size={20} color={colors.errorText} />
-            <Text weight="medium" color={colors.errorText}>Log out</Text>
-          </Pressable>
-        ) : (
-          <Card>
-            <Stack padding="lg" gap="md">
-              <Text size="lg" weight="semibold">Log out of Eaves?</Text>
-              {logoutError !== null && <Text tone="error">{logoutError}</Text>}
-              <View style={styles.confirmationActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={isLoggingOut}
-                  onPress={() => void handleConfirmLogout()}
-                  style={({ pressed }) => [
-                    styles.confirmationAction,
-                    styles.confirmationLogout,
-                    pressed && styles.pressed,
-                    isLoggingOut && styles.disabled,
-                  ]}
-                  testID="confirm-logout-button"
-                >
-                  <Text weight="semibold" color={colors.errorText}>
-                    {isLoggingOut ? 'Logging out...' : 'Log out'}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={isLoggingOut}
-                  onPress={handleCancelLogout}
-                  style={({ pressed }) => [
-                    styles.confirmationAction,
-                    styles.confirmationCancel,
-                    pressed && styles.pressed,
-                    isLoggingOut && styles.disabled,
-                  ]}
-                >
-                  <Text weight="semibold">Cancel</Text>
-                </Pressable>
-              </View>
-            </Stack>
-          </Card>
         )}
-
-      </Stack>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  screenLayout: {
+    flex: 1,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
   avatarAction: {
     position: 'relative',
   },
@@ -372,53 +469,55 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  actionOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'flex-end',
+    zIndex: 10,
+  },
+  backdrop: {
+    backgroundColor: 'rgba(0, 0, 0, 0.72)',
+  },
   actionSheet: {
-    width: '100%',
-    gap: spacing.sm,
-    paddingTop: spacing.sm,
+    margin: spacing.md,
+    padding: spacing.md,
+    gap: spacing.xs,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.hairline,
+    borderRadius: radius.lg,
+  },
+  sheetAction: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.sm,
+  },
+  sheetDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginVertical: spacing.xs,
+    backgroundColor: colors.hairline,
   },
   sectionLabel: {
     marginBottom: spacing.sm,
   },
   sectionLabelText: {
-    fontSize: 13,
+    fontSize: 12,
     letterSpacing: 1,
   },
-  preferenceRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  preferenceLabel: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  accountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  accountDetails: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  accountDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.hairline,
+  rowValue: {
+    width: '100%',
+    flexShrink: 1,
   },
   logoutButton: {
     width: '100%',
     minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.hairline,
-    borderRadius: radius.md,
   },
   confirmationActions: {
     flexDirection: 'row',

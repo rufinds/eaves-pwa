@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   past: { opacity: 0.45 },
-  liveBorder: { ...StyleSheet.absoluteFillObject, borderRadius: radius.lg, borderWidth: 1.5, borderColor: colors.primary },
+  liveBorder: { ...StyleSheet.absoluteFillObject, borderRadius: radius.lg, borderWidth: 1.5, borderColor: colors.primaryText },
   avatar: { width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: radius.lg, backgroundColor: colors.surface },
   placeholder: { width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: radius.lg, overflow: 'hidden' },
   info: { flex: 1, minWidth: 0, gap: 2 },

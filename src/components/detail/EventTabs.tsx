@@ -88,5 +88,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     backgroundColor: 'transparent',
   },
-  indicatorActive: { backgroundColor: colors.primary },
+  indicatorActive: { backgroundColor: colors.primaryText },
 });

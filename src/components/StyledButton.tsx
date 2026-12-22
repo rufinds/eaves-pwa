@@ -10,30 +10,42 @@ interface StyledButtonProps {
   onPress: () => void;
   /** "outline" is the red outlined call-to-action used for tickets. */
   variant?: 'primary' | 'secondary' | 'outline';
+  size?: 'default' | 'compact';
   icon?: React.ComponentProps<typeof Icon>['name'];
   isLoading?: boolean;
+  disabled?: boolean;
   testID?: string;
 }
 
+/**
+ * Renders a shared action button with optional compact sizing and disabled state.
+ * Story_009 uses the compact size and change-aware disabled state for name saving.
+ */
 export function StyledButton({
   label,
   onPress,
   variant = 'primary',
+  size = 'default',
   icon,
   isLoading = false,
+  disabled = false,
   testID,
 }: StyledButtonProps) {
   const isOutline = variant === 'outline';
   const contentColor = isOutline ? colors.primaryText : colors.white;
+  const isDisabled = isLoading || disabled;
 
   return (
     <Pressable
       onPress={onPress}
-      disabled={isLoading}
+      disabled={isDisabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled }}
       style={({ pressed }) => [
         styles.base,
         styles[variant],
-        (isLoading || pressed) && styles.disabled,
+        size === 'compact' && styles.compact,
+        (isDisabled || pressed) && styles.disabled,
       ]}
       testID={testID}
     >
@@ -42,7 +54,13 @@ export function StyledButton({
       ) : (
         <Row gap="xs">
           {icon !== undefined && <Icon name={icon} size={16} color={contentColor} />}
-          <Text weight={isOutline ? 'semibold' : 'bold'} color={contentColor}>{label}</Text>
+          <Text
+            size={size === 'compact' ? 'sm' : 'md'}
+            weight={isOutline ? 'semibold' : 'bold'}
+            color={contentColor}
+          >
+            {label}
+          </Text>
         </Row>
       )}
     </Pressable>
@@ -57,8 +75,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  compact: { minHeight: 36, paddingHorizontal: spacing.md, borderRadius: radius.md },
   primary: { backgroundColor: colors.primary },
   secondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
-  outline: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.primary, borderRadius: radius.md },
+  outline: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: colors.primaryText,
+    borderRadius: radius.md,
+  },
   disabled: { opacity: 0.6 },
 });

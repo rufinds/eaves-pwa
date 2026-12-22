@@ -8,4 +8,4 @@
 | 6 | Story_006 | Align design tokens with the production look | Profile Settings Experience Polish | Done |
 | 7 | Story_007 | Redesign the Settings screen | Profile Settings Experience Polish | Done - native Android back-button fix added; validation pending |
 | 8 | Story_008 | View account details and log out from Settings | Settings Account Access | Done - implementation complete; validation pending |
-| 9 | Story_009 | Polish Settings rows, feedback, and brand colors | Profile Settings Experience Polish | ToDo |
+| 9 | Story_009 | Polish Settings rows, feedback, and brand colors | Profile Settings Experience Polish | Done - implementation complete; validation pending |
