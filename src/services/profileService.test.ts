@@ -112,7 +112,10 @@ describe('profileService', () => {
       },
       error: null,
     });
-    const preferenceQuery = createQuery({ data: { show_student_events: false }, error: null });
+    const preferenceQuery = createQuery({
+      data: { user_id: 'user-1', show_student_events: false },
+      error: null,
+    });
     mockFrom.mockImplementation((table: string) => (
       table === 'users' ? profileQuery : preferenceQuery
     ));
@@ -124,12 +127,17 @@ describe('profileService', () => {
       showStudentEvents: false,
     });
     expect(profileQuery.eq).toHaveBeenCalledWith('id', 'user-1');
+    expect(profileQuery.select).toHaveBeenCalledWith('id, first_name, last_name, profile_picture_url');
     expect(preferenceQuery.eq).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(preferenceQuery.select).toHaveBeenCalledWith('user_id, show_student_events');
   });
 
   it('rejects a failed profile read (Story_001)', async () => {
     const profileQuery = createQuery({ data: null, error: { message: 'read failed' } });
-    const preferenceQuery = createQuery({ data: { show_student_events: true }, error: null });
+    const preferenceQuery = createQuery({
+      data: { user_id: 'user-1', show_student_events: true },
+      error: null,
+    });
     mockFrom.mockImplementation((table: string) => (
       table === 'users' ? profileQuery : preferenceQuery
     ));
@@ -139,12 +147,46 @@ describe('profileService', () => {
 
   it('rejects an invalid loaded preference (Story_001)', async () => {
     const profileQuery = createQuery({ data: { id: 'user-1' }, error: null });
-    const preferenceQuery = createQuery({ data: { show_student_events: 'false' }, error: null });
+    const preferenceQuery = createQuery({
+      data: { user_id: 'user-1', show_student_events: 'false' },
+      error: null,
+    });
     mockFrom.mockImplementation((table: string) => (
       table === 'users' ? profileQuery : preferenceQuery
     ));
 
     await expect(getProfile('user-1')).rejects.toThrow('Invalid student-event preference');
+  });
+
+  it('rejects profile and preference rows that do not match the requested user (Story_001)', async () => {
+    const mismatchedProfileQuery = createQuery({
+      data: { id: 'user-2', first_name: 'Sam' },
+      error: null,
+    });
+    const matchingPreferenceQuery = createQuery({
+      data: { user_id: 'user-1', show_student_events: true },
+      error: null,
+    });
+    mockFrom.mockImplementation((table: string) => (
+      table === 'users' ? mismatchedProfileQuery : matchingPreferenceQuery
+    ));
+
+    await expect(getProfile('user-1')).rejects.toThrow(
+      'Profile row did not match the requested user',
+    );
+
+    const matchingProfileQuery = createQuery({ data: { id: 'user-1' }, error: null });
+    const mismatchedPreferenceQuery = createQuery({
+      data: { user_id: 'user-2', show_student_events: true },
+      error: null,
+    });
+    mockFrom.mockImplementation((table: string) => (
+      table === 'users' ? matchingProfileQuery : mismatchedPreferenceQuery
+    ));
+
+    await expect(getProfile('user-1')).rejects.toThrow(
+      'Profile preference row did not match the requested user',
+    );
   });
 
   it('updates both names for the authenticated user and waits for row confirmation (Story_002)', async () => {

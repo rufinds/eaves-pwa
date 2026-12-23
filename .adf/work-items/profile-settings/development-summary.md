@@ -8,6 +8,7 @@ Implemented the authenticated profile settings route, profile/profile-preference
 
 - Added `/settings` to the authenticated Expo Router stack and a settings entry from the home header.
 - Added a profile service that reads `users.first_name`, `users.last_name`, `users.profile_picture_url`, and `user_ui_preferences.show_student_events` for the signed-in user ID.
+- The profile service also selects and verifies the returned `users.id` and preference `user_id`, and rejects mismatched rows with a clear error.
 - Added a profile/preferences store with `show_student_events` defaulting to true until a successful load.
 - Added loading and retryable error states without placeholder success data.
 - Home item and feed loading now waits until the profile store is successfully loaded.
@@ -45,6 +46,7 @@ Added a request sequence guard so profile reads that finish after a store reset 
 - Jest/jest-expo is configured with the `@/` TypeScript alias mapped to `src/`.
 - Supabase is mocked in service tests; the tests do not access the network.
 - Service and store tests cover Story_001 loading success, invalid preference/read failures, reset/user-switch stale results, and Story_002 save success, validation, length limits, trimming, and failures.
+- Name saves now use a request sequence guard so older overlapping saves and saves completing after reset cannot update local state; tests cover both cases and preserve persisted names after failures.
 
 ### Files
 
@@ -128,11 +130,14 @@ Added `is_student` to table and view selections, runtime-validated it, and expos
 
 ## Story_006
 
-Updated the shared dark-theme tokens to the Story_006 production values while preserving all existing exported names and types. The card border and radius now use the 12px and white 14% hairline design values, and the shared spacing/radius APIs include the requested scales. Added a focused Jest unit test for semantic colors and scale values.
+Updated the shared dark-theme tokens while preserving all existing exported names and types. The placeholder color is `#8A8A8A` and its contrast against `inputBackground` is asserted in the token test. The card border and radius use the 12px and white 14% hairline design values, and the shared spacing/radius APIs include the requested scales.
+Correction: the placeholder is `#909090` (4.80:1 against `inputBackground`), and `tokens.test.ts` expects this value.
+
+**User-requested supersession:** The primary, accent, success, and related values are superseded by Story_009 on the user's request; these token values were not changed during this review-fix pass.
 
 ### Acceptance criteria and tests
 
-- Background, card/secondary surfaces, primary, text, tertiary text, border, success, and error values match the story specification.
+- Background, card/secondary surfaces, text, tertiary text, border, and error values match the story specification. Primary, accent, success, and related values are superseded by Story_009 at the user's request.
 - Existing token names remain available, including `colors`, `avatarColors`, `spacing`, `radius`, `fontSize`, `layout`, and `SpacingStep`.
 - Spacing includes 4, 8, 16, 24, and 32px through `xs`, `sm`, `md`, `lg`, and `xl`; radius includes 4, 8, 12, 16, and 24px through `xs`, `sm`, `md`, `lg`, and `xl`.
 - The card primitive uses the shared hairline and 12px radius.
@@ -147,7 +152,7 @@ Updated the shared dark-theme tokens to the Story_006 production values while pr
 
 ## Story_007
 
-Redesigned the authenticated Settings screen using existing primitives and tokens. The navigation title is centered as Settings, the shared back control is a round arrow, and the profile hero uses an 80px rounded-square avatar with a red plus badge and inline image feedback. PROFILE and APP sections use uppercase token-colored labels above bordered cards. The avatar action sheet is inline and has no nested Modal.
+Redesigned the authenticated Settings screen using existing primitives and tokens. The navigation title is centered as Settings, the shared back control is a round arrow, and the profile hero uses an 80px rounded-square avatar with a red plus badge and inline image feedback. PROFILE, APP, and ACCOUNT sections use uppercase 13px semibold labels with 1px letter spacing above bordered cards. The Settings ScrollView keeps handled taps active while the keyboard is open. The avatar action sheet is inline and has no nested Modal.
 
 ### Acceptance criteria and tests
 
@@ -216,6 +221,7 @@ Polished the Settings presentation without changing services, stores, database b
 - Kept the photo action sheet inline, dimmed, screen-bottom anchored, and dismissible on web; existing photo-choice testIDs are unchanged.
 - Added compact/disabled support to `StyledButton`; Save names compares trimmed edits to trimmed stored values and is disabled when unchanged. Enter-to-save is also gated when there are no changes.
 - Updated the Cypress login flow to check trimmed-name gating and open/dismiss the photo choices, while retaining the account/logout assertions.
+- Cypress login credentials now come from `Cypress.env('TEST_EMAIL')` and `Cypress.env('TEST_PASSWORD')`; `cypress.env.json` is ignored and `cypress.env.example.json` provides placeholders.
 - No services, stores, database, dependencies, or existing Settings testIDs were changed.
 - Tests and builds were not run as requested.
 
@@ -239,13 +245,14 @@ Polished the Settings presentation without changing services, stores, database b
 
 ## Verification
 
-Commands were not run as requested. Run these exact commands to validate Story_009 and the existing suite:
+Commands were not run, as requested. Run these exact commands to validate the review fixes and the existing suite:
 
-- `npm test -- --runInBand src/theme/tokens.test.ts`
+- `npm test -- --runInBand src/state/useProfileStore.test.ts src/services/profileService.test.ts src/theme/tokens.test.ts`
 - `npm test -- --runInBand`
 - `npm run typecheck`
 - `npm run build:web`
+- Copy `cypress.env.example.json` to the ignored `cypress.env.json` and set `TEST_EMAIL` and `TEST_PASSWORD` to a valid Supabase test account.
 - In one terminal, start the web app with `npm run web`.
 - In a second terminal, run `npm run cypress:run -- --spec cypress/e2e/login.cy.ts`.
 
-Before running Cypress, replace the sample credentials in `cypress/e2e/login.cy.ts` with a valid Supabase test account.
+Also verify Settings tap behavior with the keyboard open on Android; check name-save, switch, buttons, and the photo action sheet.

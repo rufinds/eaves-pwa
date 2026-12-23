@@ -15,6 +15,7 @@ describe('Story_009 design tokens', () => {
     expect(colors.text).toBe('#F5F5F5');
     expect(colors.textSecondary).toBe('#E0E0E0');
     expect(colors.textMuted).toBe('#8A8A8A');
+    expect(colors.placeholder).toBe('#909090');
     expect(colors.border).toBe('#333333');
     expect(colors.success).toBe('#1B5E20');
     expect(colors.error).toBe('#BC0101');
@@ -47,6 +48,7 @@ describe('Story_009 design tokens', () => {
     expect(contrast(colors.accentText, colors.surface)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(colors.primaryText, colors.surface)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(colors.errorText, colors.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.placeholder, colors.inputBackground)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(colors.white, colors.primary)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(colors.text, colors.success)).toBeGreaterThanOrEqual(4.5);
   });

@@ -153,7 +153,11 @@ export default function SettingsScreen() {
   return (
     <Screen scrollable={false}>
       <View style={styles.screenLayout}>
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
           <Stack gap="md">
             <Card>
               <Stack padding="md" gap="md" align="center">
@@ -502,7 +506,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   sectionLabelText: {
-    fontSize: 12,
+    fontSize: 13,
     letterSpacing: 1,
   },
   rowValue: {

@@ -153,6 +153,55 @@ describe('useProfileStore', () => {
     });
   });
 
+  it('ignores the earlier result when overlapping name saves finish out of order (Story_002)', async () => {
+    const firstSave = deferred<void>();
+    const secondSave = deferred<void>();
+    jest.mocked(saveProfileNames)
+      .mockReturnValueOnce(firstSave.promise)
+      .mockReturnValueOnce(secondSave.promise);
+    useProfileStore.setState({
+      firstName: 'Ari',
+      lastName: 'Lee',
+      loadedUserId: 'user-1',
+      isLoaded: true,
+    });
+
+    const firstRequest = useProfileStore.getState().saveNames('user-1', 'First', 'Save');
+    const secondRequest = useProfileStore.getState().saveNames('user-1', 'Latest', 'Save');
+
+    secondSave.resolve();
+    await secondRequest;
+    firstSave.resolve();
+    await firstRequest;
+
+    expect(useProfileStore.getState()).toMatchObject({
+      firstName: 'Latest',
+      lastName: 'Save',
+      isSavingNames: false,
+      nameSaveError: null,
+      nameSaveSuccess: true,
+    });
+  });
+
+  it('ignores a name save that completes after profile reset (Story_002)', async () => {
+    const pendingSave = deferred<void>();
+    jest.mocked(saveProfileNames).mockReturnValue(pendingSave.promise);
+
+    const save = useProfileStore.getState().saveNames('user-1', 'Arianna', 'Leigh');
+    useProfileStore.getState().reset();
+    pendingSave.resolve();
+    await save;
+
+    expect(useProfileStore.getState()).toMatchObject({
+      firstName: null,
+      lastName: null,
+      loadedUserId: null,
+      isSavingNames: false,
+      nameSaveError: null,
+      nameSaveSuccess: false,
+    });
+  });
+
   it('rejects names over 100 characters without calling the service (Story_002)', async () => {
     await useProfileStore.getState().saveNames('user-1', 'A'.repeat(101), 'Lee');
 

@@ -34,6 +34,7 @@ interface ProfileState {
 
 let loadRequestSequence = 0;
 let loadingUserId: string | null = null;
+let nameSaveRequestSequence = 0;
 let studentEventsSaveRequestSequence = 0;
 let profileImageSaveRequestSequence = 0;
 
@@ -154,9 +155,11 @@ export const useProfileStore = create<ProfileState>((set) => ({
       return;
     }
 
+    const requestSequence = ++nameSaveRequestSequence;
     set({ isSavingNames: true, nameSaveError: null, nameSaveSuccess: false });
     try {
       await saveProfileNames(userId, trimmedFirstName, trimmedLastName);
+      if (requestSequence !== nameSaveRequestSequence) return;
       set({
         firstName: trimmedFirstName,
         lastName: trimmedLastName,
@@ -165,6 +168,7 @@ export const useProfileStore = create<ProfileState>((set) => ({
         nameSaveSuccess: true,
       });
     } catch (error) {
+      if (requestSequence !== nameSaveRequestSequence) return;
       set({
         isSavingNames: false,
         nameSaveError: toMessage(error, 'Could not save profile names'),
@@ -235,11 +239,12 @@ export const useProfileStore = create<ProfileState>((set) => ({
   /**
    * Clears profile and preference data when the authenticated session ends.
    * Story_001: prevents one user's profile data from remaining in the store after logout.
-   * Invalidates profile and preference writes still in flight so stale responses cannot restore data.
-   * Story_001 and Story_004: protect profile state after logout.
+   * Invalidates profile, name, preference, and image operations still in flight so stale responses
+   * cannot restore data. Story_001-004: protect profile state after logout.
    */
   reset: () => {
     loadRequestSequence += 1;
+    nameSaveRequestSequence += 1;
     studentEventsSaveRequestSequence += 1;
     profileImageSaveRequestSequence += 1;
     loadingUserId = null;

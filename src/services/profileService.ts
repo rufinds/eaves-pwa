@@ -36,7 +36,7 @@ export async function getProfile(userId: string): Promise<ProfileData> {
       .maybeSingle(),
     supabase
       .from('user_ui_preferences')
-      .select('show_student_events')
+      .select('user_id, show_student_events')
       .eq('user_id', userId)
       .maybeSingle(),
   ]);
@@ -46,6 +46,12 @@ export async function getProfile(userId: string): Promise<ProfileData> {
 
   if (!isRecord(profileResult.data)) throw new Error('Profile row was not found');
   if (!isRecord(preferenceResult.data)) throw new Error('Profile preference row was not found');
+  if (profileResult.data.id !== userId) {
+    throw new Error('Profile row did not match the requested user');
+  }
+  if (preferenceResult.data.user_id !== userId) {
+    throw new Error('Profile preference row did not match the requested user');
+  }
 
   const preference = preferenceResult.data.show_student_events;
   if (typeof preference !== 'boolean') throw new Error('Invalid student-event preference');

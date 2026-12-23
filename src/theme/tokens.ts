@@ -17,7 +17,7 @@ export const colors = {
   text: '#F5F5F5',
   textSecondary: '#E0E0E0',
   textMuted: '#8A8A8A',
-  placeholder: '#777777',
+  placeholder: '#909090',
   primary: '#8B0000',
   primaryDark: '#6B0000',
   primaryLight: '#B01212',

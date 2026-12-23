@@ -10,9 +10,10 @@ describe('Login screen', () => {
   });
 
   it('shows account details and logs out only after confirmation', () => {
-    // Replace with your Supabase test credentials before running this test
-    const testEmail = 'test@example.com';
-    const testPassword = 'password123';
+    const testEmail = Cypress.env('TEST_EMAIL');
+    const testPassword = Cypress.env('TEST_PASSWORD');
+    expect(testEmail, 'Set Cypress TEST_EMAIL').to.be.a('string').and.not.be.empty;
+    expect(testPassword, 'Set Cypress TEST_PASSWORD').to.be.a('string').and.not.be.empty;
 
     cy.get('[data-testid="email-input"]').type(testEmail);
     cy.get('[data-testid="password-input"]').type(testPassword);
@@ -25,14 +26,18 @@ describe('Login screen', () => {
     // Story_008: opens Settings before exercising the confirmed logout flow.
     cy.get('[data-testid="settings-button"]').click();
     cy.url().should('include', '/settings');
-    cy.contains('ACCOUNT').should('be.visible');
-    cy.contains(testEmail).should('be.visible');
-    cy.contains('App version').should('be.visible');
+
+    // The account section sits below the fold of the Settings ScrollView,
+    // so each check scrolls the element into view first.
+    cy.contains('ACCOUNT').scrollIntoView().should('be.visible');
+    cy.contains(testEmail).scrollIntoView().should('be.visible');
+    cy.contains('App version').scrollIntoView().should('be.visible');
     cy.readFile('app.json').then((config: { expo: { version: string } }) => {
-      cy.contains(config.expo.version).should('be.visible');
+      cy.contains(config.expo.version).scrollIntoView().should('be.visible');
     });
 
     // Story_009: trimmed names control saving, and photo choices remain inline and dismissible.
+    cy.get('[data-testid="profile-first-name"]').scrollIntoView();
     cy.get('[data-testid="profile-first-name"]').invoke('val').then((value) => {
       const currentName = String(value ?? '');
       cy.get('[data-testid="profile-first-name"]')
@@ -61,8 +66,8 @@ describe('Login screen', () => {
     cy.contains('Cancel').click();
     cy.get('[data-testid="take-profile-photo"]').should('not.exist');
 
-    cy.get('[data-testid="logout-button"]').click();
-    cy.contains('Log out of Eaves?').should('be.visible');
+    cy.get('[data-testid="logout-button"]').scrollIntoView().click();
+    cy.contains('Log out of Eaves?').scrollIntoView().should('be.visible');
     cy.contains('Cancel').click();
     cy.contains('Log out of Eaves?').should('not.exist');
     cy.url().should('include', '/settings');

@@ -4,6 +4,7 @@ dist/
 web-build/
 cypress/videos/
 cypress/screenshots/
+cypress.env.json
 .DS_Store
 docs
 .claude
