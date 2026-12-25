@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| **Android app (APK)** | `https://expo.dev/accounts/rufinds/projects/eaves-pwa/builds/852f09fb-a1bd-4d4e-a645-be927e32cd55` (EAS build `852f09fb-a1bd-4d4e-a645-be927e32cd55`) |
+| **Android app (APK)** | https://expo.dev/accounts/rufinds/projects/eaves-pwa/builds/852f09fb-a1bd-4d4e-a645-be927e32cd55 (EAS build `852f09fb-a1bd-4d4e-a645-be927e32cd55`) |
 | **Repository** | https://github.com/rufinds/eaves-pwa |
 | **Demo login** | email: `demo.jules@eaves-preview.local` · password: `EavesDemo2026!` |
 | **Public PWA (previous assignment)** | https://eaves-pwa.pages.dev |
@@ -44,7 +44,7 @@ You can install the Android APK, or open the web version in any browser. Both lo
 
 ## Install and log in
 
-1. Download the APK: `https://expo.dev/accounts/rufinds/projects/eaves-pwa/builds/852f09fb-a1bd-4d4e-a645-be927e32cd55`
+1. Download the APK: https://expo.dev/accounts/rufinds/projects/eaves-pwa/builds/852f09fb-a1bd-4d4e-a645-be927e32cd55
 2. Open the file on an Android phone and allow "install from unknown sources" when asked. The app id is `be.eaves.exam`.
 3. Log in with the demo account from the table above. Signup is out of scope for this assignment.
 
